@@ -17,8 +17,11 @@
 -keep class com.tvhelper.app.BootReceiver { *; }
 -keep class com.tvhelper.app.HomeAccessibilityService { *; }
 
-# Keep NanoHTTPD & OkHttp
+# Keep NanoHTTPD, OkHttp & YouTube JS Bridge
 -dontwarn fi.iki.elonen.**
 -keep class fi.iki.elonen.** { *; }
 -dontwarn okhttp3.**
 -dontwarn okio.**
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}

@@ -3,6 +3,8 @@ package com.tvhelper.app.player
 import android.annotation.SuppressLint
 import android.graphics.Color
 import android.view.ViewGroup
+import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -35,12 +37,17 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.media3.common.C
+import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.effect.Contrast
+import androidx.media3.effect.HslAdjustment
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -65,15 +72,30 @@ enum class AspectRatioMode(val label: String, val resizeMode: Int) {
     fun next(): AspectRatioMode = entries[(ordinal + 1) % entries.size]
 }
 
+enum class PictureMode(val id: String, val label: String) {
+    NORMAL("normal", "Normal"),
+    SHARP_HD("sharp_hd", "Keskin HD"),
+    VIVID("vivid", "Sinema Canlı");
+
+    fun next(): PictureMode = entries[(ordinal + 1) % entries.size]
+
+    companion object {
+        fun fromId(id: String): PictureMode = entries.firstOrNull { it.id == id } ?: NORMAL
+    }
+}
+
 @Composable
 fun DualEnginePlayer(
     sources: List<StreamSource>,
     activeSourceIndex: Int,
     aspectRatioMode: AspectRatioMode,
+    videoQualityMode: String,
+    pictureMode: PictureMode,
     onAutoFailover: (nextIndex: Int) -> Unit,
     onAllSourcesFailed: (String) -> Unit,
     onStatusChanged: (PlayerStatus, String?) -> Unit,
     onVideoResolutionChanged: (String) -> Unit,
+    onAvailableQualitiesChanged: (List<Int>) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val source = sources.getOrNull(activeSourceIndex)
@@ -108,9 +130,12 @@ fun DualEnginePlayer(
         StreamType.HLS -> HlsExoPlayerView(
             url = source.url,
             aspectRatioMode = aspectRatioMode,
+            videoQualityMode = videoQualityMode,
+            pictureMode = pictureMode,
             onPlaying = { onStatusChanged(PlayerStatus.PLAYING, null) },
             onBuffering = { onStatusChanged(PlayerStatus.LOADING, null) },
             onVideoResolutionChanged = onVideoResolutionChanged,
+            onAvailableQualitiesChanged = onAvailableQualitiesChanged,
             onError = handleError,
             modifier = modifier
         )
@@ -118,26 +143,28 @@ fun DualEnginePlayer(
         StreamType.YOUTUBE_LIVE -> SmartYouTubeLivePlayer(
             url = source.url,
             aspectRatioMode = aspectRatioMode,
+            videoQualityMode = videoQualityMode,
+            pictureMode = pictureMode,
             onPlaying = { onStatusChanged(PlayerStatus.PLAYING, null) },
             onBuffering = { onStatusChanged(PlayerStatus.LOADING, null) },
             onVideoResolutionChanged = onVideoResolutionChanged,
+            onAvailableQualitiesChanged = onAvailableQualitiesChanged,
             onError = handleError,
             modifier = modifier
         )
     }
 }
 
-/**
- * Resolves official YouTube Live URLs into direct native HLS manifests for ExoPlayer
- * so YouTube backup sources play smoothly in 1080p without "Video kullanılamıyor" errors.
- */
 @Composable
 private fun SmartYouTubeLivePlayer(
     url: String,
     aspectRatioMode: AspectRatioMode,
+    videoQualityMode: String,
+    pictureMode: PictureMode,
     onPlaying: () -> Unit,
     onBuffering: () -> Unit,
     onVideoResolutionChanged: (String) -> Unit,
+    onAvailableQualitiesChanged: (List<Int>) -> Unit,
     onError: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -145,6 +172,7 @@ private fun SmartYouTubeLivePlayer(
 
     LaunchedEffect(url) {
         resolved = null
+        onAvailableQualitiesChanged(emptyList())
         onBuffering()
         val result = StreamResolver.resolveYouTubeLive(url)
         if (result is ResolvedYouTube.Unavailable) {
@@ -159,16 +187,20 @@ private fun SmartYouTubeLivePlayer(
         is ResolvedYouTube.DirectHls -> HlsExoPlayerView(
             url = r.hlsUrl,
             aspectRatioMode = aspectRatioMode,
+            videoQualityMode = videoQualityMode,
+            pictureMode = pictureMode,
             onPlaying = onPlaying,
             onBuffering = onBuffering,
             onVideoResolutionChanged = onVideoResolutionChanged,
+            onAvailableQualitiesChanged = onAvailableQualitiesChanged,
             onError = onError,
             modifier = modifier
         )
-        is ResolvedYouTube.EmbedVideo -> CleanYouTubeEmbedPlayer(
+        is ResolvedYouTube.EmbedVideo -> OfficialYouTubeIframePlayer(
             videoId = r.videoId,
             onPlaying = onPlaying,
             onBuffering = onBuffering,
+            onVideoResolutionChanged = onVideoResolutionChanged,
             onError = onError,
             modifier = modifier
         )
@@ -185,31 +217,23 @@ private fun SmartYouTubeLivePlayer(
 private fun HlsExoPlayerView(
     url: String,
     aspectRatioMode: AspectRatioMode,
+    videoQualityMode: String,
+    pictureMode: PictureMode,
     onPlaying: () -> Unit,
     onBuffering: () -> Unit,
     onVideoResolutionChanged: (String) -> Unit,
+    onAvailableQualitiesChanged: (List<Int>) -> Unit,
     onError: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     var isBuffering by remember(url) { mutableStateOf(true) }
 
-    val exoPlayer = remember(context) {
-        // Fast-Zap Live TV tuning: start playback in ~600ms, then smoothly ramp up to 1080p/1440p/4K
-        val trackSelector = DefaultTrackSelector(context).apply {
-            setParameters(
-                buildUponParameters()
-                    .setMaxVideoSize(3840, 2160)
-            )
-        }
+    val trackSelector = remember(context) { DefaultTrackSelector(context) }
 
+    val exoPlayer = remember(context, trackSelector) {
         val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(
-                /* minBufferMs = */ 6_000,
-                /* maxBufferMs = */ 20_000,
-                /* bufferForPlaybackMs = */ 600,
-                /* bufferForPlaybackAfterRebufferMs = */ 1_200
-            )
+            .setBufferDurationsMs(6_000, 20_000, 600, 1_200)
             .build()
 
         val dataSourceFactory = DefaultHttpDataSource.Factory()
@@ -228,8 +252,54 @@ private fun HlsExoPlayerView(
             }
     }
 
+    // Apply quality preference dynamically
+    LaunchedEffect(trackSelector, videoQualityMode) {
+        val params = trackSelector.buildUponParameters()
+        when (videoQualityMode) {
+            "auto" -> {
+                params.setMaxVideoSize(3840, 2160)
+                    .setForceHighestSupportedBitrate(false)
+            }
+            "max" -> {
+                params.setMaxVideoSize(3840, 2160)
+                    .setForceHighestSupportedBitrate(true)
+            }
+            else -> {
+                val targetHeight = videoQualityMode.toIntOrNull()
+                if (targetHeight != null && targetHeight > 0) {
+                    params.setMaxVideoSize(Int.MAX_VALUE, targetHeight)
+                        .setForceHighestSupportedBitrate(true)
+                } else {
+                    params.setMaxVideoSize(3840, 2160)
+                        .setForceHighestSupportedBitrate(false)
+                }
+            }
+        }
+        trackSelector.setParameters(params)
+    }
+
+    // Apply real-time GPU picture enhancement effects (emptyList = zero-overhead native SurfaceView)
+    LaunchedEffect(exoPlayer, pictureMode) {
+        val effects: List<Effect> = when (pictureMode) {
+            PictureMode.NORMAL -> emptyList()
+            PictureMode.SHARP_HD -> listOf(
+                Contrast(0.14f),
+                HslAdjustment.Builder().adjustSaturation(10f).build()
+            )
+            PictureMode.VIVID -> listOf(
+                Contrast(0.22f),
+                HslAdjustment.Builder().adjustSaturation(22f).build()
+            )
+        }
+        try {
+            exoPlayer.setVideoEffects(effects)
+        } catch (_: Exception) {
+        }
+    }
+
     DisposableEffect(exoPlayer, url) {
         onVideoResolutionChanged("")
+        onAvailableQualitiesChanged(emptyList())
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 when (playbackState) {
@@ -245,6 +315,21 @@ private fun HlsExoPlayerView(
                         onError("Yayın sonlandı")
                     }
                     else -> Unit
+                }
+            }
+
+            override fun onTracksChanged(tracks: Tracks) {
+                val heights = mutableSetOf<Int>()
+                for (group in tracks.groups) {
+                    if (group.type == C.TRACK_TYPE_VIDEO) {
+                        for (i in 0 until group.length) {
+                            val h = group.getTrackFormat(i).height
+                            if (h >= 360) heights.add(h)
+                        }
+                    }
+                }
+                if (heights.isNotEmpty()) {
+                    onAvailableQualitiesChanged(heights.sortedDescending())
                 }
             }
 
@@ -343,12 +428,18 @@ private fun HlsExoPlayerView(
     }
 }
 
+/**
+ * Official YouTube IFrame Player API (YT.Player) on www.youtube.com so the user's own
+ * locally-signed-in YouTube Premium session is recognized automatically (zero ads,
+ * 1080p quality preference, stall recovery, and live quality badge).
+ */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun CleanYouTubeEmbedPlayer(
+private fun OfficialYouTubeIframePlayer(
     videoId: String,
     onPlaying: () -> Unit,
     onBuffering: () -> Unit,
+    onVideoResolutionChanged: (String) -> Unit,
     onError: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -356,23 +447,58 @@ private fun CleanYouTubeEmbedPlayer(
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    val embedHtml = remember(videoId) {
+    val playerHtml = remember(videoId) {
         """
         <!DOCTYPE html>
         <html>
         <head>
           <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
           <style>
-            html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden;}
+            html,body,#player{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden;}
             iframe{position:fixed;top:0;left:0;width:100vw;height:100vh;border:0;}
           </style>
         </head>
         <body>
-          <iframe
-            src="https://www.youtube-nocookie.com/embed/$videoId?autoplay=1&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&fs=0"
-            allow="autoplay; encrypted-media; picture-in-picture"
-            allowfullscreen>
-          </iframe>
+          <div id="player"></div>
+          <script src="https://www.youtube.com/iframe_api"></script>
+          <script>
+            var ytPlayer;
+            function onYouTubeIframeAPIReady() {
+              ytPlayer = new YT.Player('player', {
+                videoId: '$videoId',
+                playerVars: {
+                  autoplay: 1,
+                  controls: 0,
+                  playsinline: 1,
+                  rel: 0,
+                  modestbranding: 1,
+                  iv_load_policy: 3,
+                  fs: 0,
+                  origin: 'https://www.youtube.com'
+                },
+                events: {
+                  onReady: function(e) {
+                    try { e.target.setPlaybackQuality('hd1080'); } catch(_) {}
+                    try { e.target.unMute(); } catch(_) {}
+                    try { e.target.playVideo(); } catch(_) {}
+                  },
+                  onStateChange: function(e) {
+                    if (e.data === YT.PlayerState.PLAYING) {
+                      try {
+                        var q = e.target.getPlaybackQuality();
+                        if (window.TvProBridge) window.TvProBridge.onQuality(q || '');
+                      } catch(_) {}
+                    } else if (e.data === YT.PlayerState.ENDED) {
+                      setTimeout(function(){ try { e.target.playVideo(); } catch(_) {} }, 1200);
+                    }
+                  },
+                  onError: function(e) {
+                    if (window.TvProBridge) window.TvProBridge.onError('Kod: ' + e.data);
+                  }
+                }
+              });
+            }
+          </script>
         </body>
         </html>
         """.trimIndent()
@@ -380,8 +506,9 @@ private fun CleanYouTubeEmbedPlayer(
 
     LaunchedEffect(videoId) {
         isLoading = true
+        onVideoResolutionChanged("")
         onBuffering()
-        delay(2200)
+        delay(2400)
         isLoading = false
         onPlaying()
     }
@@ -430,6 +557,9 @@ private fun CleanYouTubeEmbedPlayer(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT
                     )
+                    val cm = CookieManager.getInstance()
+                    cm.setAcceptCookie(true)
+                    cm.setAcceptThirdPartyCookies(this, true)
                     settings.apply {
                         javaScriptEnabled = true
                         domStorageEnabled = true
@@ -438,6 +568,34 @@ private fun CleanYouTubeEmbedPlayer(
                         loadWithOverviewMode = true
                         useWideViewPort = true
                     }
+                    addJavascriptInterface(
+                        object {
+                            @JavascriptInterface
+                            fun onQuality(q: String) {
+                                val label = when (q.lowercase()) {
+                                    "highres" -> "4K UHD"
+                                    "hd2160" -> "4K UHD"
+                                    "hd1440" -> "1440p QHD"
+                                    "hd1080" -> "1080p FHD"
+                                    "hd720" -> "720p HD"
+                                    "large" -> "480p"
+                                    "medium" -> "360p"
+                                    else -> ""
+                                }
+                                post {
+                                    isLoading = false
+                                    if (label.isNotEmpty()) onVideoResolutionChanged(label)
+                                    onPlaying()
+                                }
+                            }
+
+                            @JavascriptInterface
+                            fun onError(msg: String) {
+                                post { onError("Canlı yayın hatası ($msg)") }
+                            }
+                        },
+                        "TvProBridge"
+                    )
                     webChromeClient = WebChromeClient()
                     webViewClient = object : WebViewClient() {
                         override fun onReceivedError(
@@ -451,20 +609,20 @@ private fun CleanYouTubeEmbedPlayer(
                         }
                     }
                     tag = videoId
-                    loadDataWithBaseURL("https://www.youtube-nocookie.com", embedHtml, "text/html", "UTF-8", null)
+                    loadDataWithBaseURL("https://www.youtube.com", playerHtml, "text/html", "UTF-8", null)
                 }
             },
             update = { webView ->
                 if (webView.tag != videoId) {
                     webView.tag = videoId
-                    webView.loadDataWithBaseURL("https://www.youtube-nocookie.com", embedHtml, "text/html", "UTF-8", null)
+                    webView.loadDataWithBaseURL("https://www.youtube.com", playerHtml, "text/html", "UTF-8", null)
                 }
             },
             modifier = Modifier.fillMaxSize()
         )
 
         if (isLoading) {
-            LoadingIndicatorOverlay("Canlı yayın açılıyor...")
+            LoadingIndicatorOverlay("YouTube Canlı açılıyor...")
         }
     }
 }

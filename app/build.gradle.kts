@@ -15,8 +15,8 @@ android {
         applicationId = "com.tvhelper.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = (project.findProperty("TVPRO_VERSION_CODE") as String?)?.toIntOrNull() ?: 12
-        versionName = (project.findProperty("TVPRO_VERSION_NAME") as String?) ?: "2.3.5"
+        versionCode = (project.findProperty("TVPRO_VERSION_CODE") as String?)?.toIntOrNull() ?: 13
+        versionName = (project.findProperty("TVPRO_VERSION_NAME") as String?) ?: "2.4.0"
     }
 
     signingConfigs {
@@ -88,6 +88,7 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:$media3Version")
     implementation("androidx.media3:media3-exoplayer-hls:$media3Version")
     implementation("androidx.media3:media3-exoplayer-dash:$media3Version")
+    implementation("androidx.media3:media3-effect:$media3Version")
     implementation("androidx.media3:media3-ui:$media3Version")
 
     // Image loading (Channel logos & App icons)
