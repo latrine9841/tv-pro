@@ -1,5 +1,6 @@
 package com.tvhelper.app.ui
 
+import android.os.SystemClock
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -662,6 +663,14 @@ private fun ContextMenuOverlay(
     onDeleteChannel: (Channel) -> Unit
 ) {
     val firstFocus = remember { FocusRequester() }
+    val openedAtMs = remember(target) { SystemClock.uptimeMillis() }
+    val safeClick: (() -> Unit) -> () -> Unit = { action ->
+        {
+            if (SystemClock.uptimeMillis() - openedAtMs > 380L) {
+                action()
+            }
+        }
+    }
     LaunchedEffect(target) {
         try {
             firstFocus.requestFocus()
@@ -697,29 +706,29 @@ private fun ContextMenuOverlay(
                     ContextMenuAction(
                         label = if (app.isPinned) "Sabitlemeyi Kaldır" else "En Üste Sabitle",
                         icon = Icons.Default.PushPin,
-                        onClick = { onPinApp(app.packageName) },
+                        onClick = safeClick { onPinApp(app.packageName) },
                         modifier = Modifier.focusRequester(firstFocus)
                     )
                     ContextMenuAction(
                         label = "Sırayı Değiştir (Taşı)",
                         icon = Icons.Default.OpenWith,
-                        onClick = { onStartMoveApp(app) }
+                        onClick = safeClick { onStartMoveApp(app) }
                     )
                     ContextMenuAction(
                         label = "Launcher'dan Gizle",
                         icon = Icons.Default.VisibilityOff,
-                        onClick = { onHideApp(app.packageName) }
+                        onClick = safeClick { onHideApp(app.packageName) }
                     )
                     ContextMenuAction(
                         label = "Uygulama Bilgisi",
                         icon = Icons.Default.Info,
-                        onClick = { onAppInfo(app.packageName) }
+                        onClick = safeClick { onAppInfo(app.packageName) }
                     )
                     ContextMenuAction(
                         label = "Uygulamayı Kaldır (TV'den Sil)",
                         icon = Icons.Default.Delete,
                         isDanger = true,
-                        onClick = { onUninstallApp(app.packageName) }
+                        onClick = safeClick { onUninstallApp(app.packageName) }
                     )
                 }
 
@@ -731,24 +740,24 @@ private fun ContextMenuOverlay(
                     ContextMenuAction(
                         label = if (ch.isFavorite) "Favorilerden Çıkar" else "Favorilere Ekle",
                         icon = Icons.Default.Star,
-                        onClick = { onToggleFavChannel(ch) },
+                        onClick = safeClick { onToggleFavChannel(ch) },
                         modifier = Modifier.focusRequester(firstFocus)
                     )
                     ContextMenuAction(
                         label = "Sırayı Değiştir (Taşı)",
                         icon = Icons.Default.OpenWith,
-                        onClick = { onStartMoveChannel(ch) }
+                        onClick = safeClick { onStartMoveChannel(ch) }
                     )
                     ContextMenuAction(
                         label = "Kanalı Gizle",
                         icon = Icons.Default.VisibilityOff,
-                        onClick = { onHideChannel(ch) }
+                        onClick = safeClick { onHideChannel(ch) }
                     )
                     ContextMenuAction(
                         label = "Kanalı Sil",
                         icon = Icons.Default.Delete,
                         isDanger = true,
-                        onClick = { onDeleteChannel(ch) }
+                        onClick = safeClick { onDeleteChannel(ch) }
                     )
                 }
             }
@@ -756,7 +765,7 @@ private fun ContextMenuOverlay(
             ContextMenuAction(
                 label = "Kapat",
                 icon = Icons.Default.Close,
-                onClick = onDismiss
+                onClick = safeClick(onDismiss)
             )
             }
         }

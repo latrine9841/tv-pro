@@ -38,6 +38,17 @@ class HomeAccessibilityService : AccessibilityService() {
 
     private var lastRedirectMs = 0L
 
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        // Keep service alive and bound cleanly on Android TV 11-14
+        try {
+            serviceInfo = serviceInfo?.apply {
+                flags = flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
+            }
+        } catch (_: Exception) {
+        }
+    }
+
     override fun onKeyEvent(event: KeyEvent?): Boolean {
         if (event != null && event.keyCode == KeyEvent.KEYCODE_HOME) {
             val enabled = try {

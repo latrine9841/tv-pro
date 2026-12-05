@@ -1,6 +1,7 @@
 package com.tvhelper.app.ui
 
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -239,12 +240,15 @@ fun SettingsScreen(
                             }
                         )
                         FocusablePillButton(
-                            text = "Varsayılan Launcher",
+                            text = "TV PRO İzin / Pil Ayarı",
                             icon = Icons.Default.Home,
                             onClick = {
                                 try {
                                     context.startActivity(
-                                        Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                            data = Uri.parse("package:${context.packageName}")
+                                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        }
                                     )
                                 } catch (_: Exception) {
                                 }
