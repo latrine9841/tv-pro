@@ -598,7 +598,12 @@ private fun OfficialYouTubeIframePlayer(
                                   if (!document.getElementById('tvpro-fs-css')) {
                                     var st = document.createElement('style');
                                     st.id = 'tvpro-fs-css';
-                                    st.innerHTML = 'html,body{background:#000!important;overflow:hidden!important;margin:0!important;padding:0!important;} #masthead-container,#secondary,#below,#comments,ytd-mini-guide-renderer,tp-yt-app-drawer{display:none!important;} video.html5-main-video,.html5-video-player{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;z-index:2147483647!important;background:#000!important;} video.html5-main-video{object-fit:contain!important;} .ytp-chrome-top,.ytp-show-cards-title{display:none!important;}';
+                                    st.innerHTML = [
+                                      'html,body{background:#000!important;overflow:hidden!important;margin:0!important;padding:0!important;width:100vw!important;height:100vh!important;}',
+                                      '#masthead-container,#secondary,#below,#related,#comments,#chat,ytd-mini-guide-renderer,tp-yt-app-drawer,.ytp-chrome-top,.ytp-show-cards-title,.ytp-chrome-bottom,.ytp-gradient-top,.ytp-gradient-bottom{display:none!important;opacity:0!important;}',
+                                      'ytd-app,ytd-page-manager,ytd-watch-flexy,#columns,#primary,#primary-inner,#player,#player-container-outer,#player-container-inner,#player-container,#ytd-player,#container.ytd-player,.html5-video-player{position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;max-width:100vw!important;max-height:100vh!important;min-width:100vw!important;min-height:100vh!important;margin:0!important;padding:0!important;transform:none!important;contain:none!important;background:#000!important;z-index:2147483640!important;}',
+                                      '.html5-video-container,video.html5-main-video{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;object-fit:contain!important;background:#000!important;z-index:2147483647!important;}'
+                                    ].join(' ');
                                     document.head.appendChild(st);
                                   }
                                   if (window._tvproWatchMon) clearInterval(window._tvproWatchMon);
@@ -609,6 +614,10 @@ private fun OfficialYouTubeIframePlayer(
                                       var v = document.querySelector('video');
                                       if (v) {
                                         if (v.muted) v.muted = false;
+                                        v.style.setProperty('width', '100vw', 'important');
+                                        v.style.setProperty('height', '100vh', 'important');
+                                        v.style.setProperty('left', '0px', 'important');
+                                        v.style.setProperty('top', '0px', 'important');
                                         if (v.paused) {
                                           var playBtn = document.querySelector('.ytp-large-play-button, .ytp-play-button');
                                           if (playBtn) playBtn.click();
@@ -619,7 +628,7 @@ private fun OfficialYouTubeIframePlayer(
                                           clearInterval(window._tvproWatchMon);
                                         }
                                       }
-                                      if (tries > 25) clearInterval(window._tvproWatchMon);
+                                      if (tries > 30) clearInterval(window._tvproWatchMon);
                                     } catch(_) {}
                                   }, 400);
                                 })();
