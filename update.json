@@ -1,6 +1,6 @@
 {
-  "versionCode": 19,
-  "versionName": "2.5.3",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.5.3/TV-PRO.apk",
-  "releaseNotes": "• Android TV 10 (KM1) cihazlarda EmptyStubActivity nedeniyle çıkan 'No application can handle this action' hatası düzeltildi — doğrudan TV Ayarlarına güvenle yönlendirir"
+  "versionCode": 20,
+  "versionName": "2.5.4",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.5.4/TV-PRO.apk",
+  "releaseNotes": "• Android TV 10 (KM1) için dinamik Home Launcher paket algılama + 260ms retry (Home tuşu artık TV PRO'yu açar)\n• 'Varsayılan Ana Ekran' butonu Android TV 10'da boş ekran yerine net yönlendirme penceresi açar"
 }
