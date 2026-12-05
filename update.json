@@ -1,6 +1,6 @@
 {
-  "versionCode": 28,
-  "versionName": "2.5.12",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.5.12/TV-PRO.apk",
-  "releaseNotes": "• YouTube Error 152-4 düzeltildi: embed yerine tam ekran watch oynatıcıya geçildi\n• TV kanallarında sağdaki hızlı ayarlar/kaynak menüsünün Sol yön ve Geri tuşlarıyla kapanmaması düzeltildi"
+  "versionCode": 29,
+  "versionName": "2.5.13",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.5.13/TV-PRO.apk",
+  "releaseNotes": "• YouTube tam ekran düzeltildi: üst/alt paneller gizlenir, video 100% tam ekran açılır (Premium oturumu ve reklamsız oynatma korunur)"
 }
