@@ -704,6 +704,20 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
         scheduleHideInfoBar()
     }
 
+    fun toggleInfoBarTemporarily() {
+        val current = _uiState.value
+        if (current.showChannelDrawer) {
+            toggleChannelDrawer(false)
+            return
+        }
+        if (current.showInfoBar) {
+            infoBarJob?.cancel()
+            _uiState.update { it.copy(showInfoBar = false) }
+        } else {
+            showInfoBarTemporarily()
+        }
+    }
+
     private fun scheduleHideInfoBar() {
         infoBarJob?.cancel()
         infoBarJob = viewModelScope.launch {

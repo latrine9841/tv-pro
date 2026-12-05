@@ -1,6 +1,7 @@
 package com.tvhelper.app
 
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -78,6 +79,15 @@ class MainActivity : ComponentActivity() {
             TvProTheme {
                 val state by viewModel.uiState.collectAsState()
 
+                if (BuildConfig.IS_MOBILE) {
+                    LaunchedEffect(state.screen) {
+                        requestedOrientation = when (state.screen) {
+                            AppScreen.PLAYER -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                            else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                        }
+                    }
+                }
+
                 Box(modifier = Modifier.fillMaxSize()) {
                     when (state.screen) {
                         AppScreen.PLAYER -> PlayerScreen(
@@ -102,7 +112,7 @@ class MainActivity : ComponentActivity() {
                             onNextChannel = { viewModel.nextChannel() },
                             onOpenChannelDrawer = { viewModel.toggleChannelDrawer(true) },
                             onOpenQuickControls = { viewModel.toggleQuickControls(true) },
-                            onTapScreen = { viewModel.showInfoBarTemporarily() },
+                            onTapScreen = { viewModel.toggleInfoBarTemporarily() },
                             onDismissQuickControls = { viewModel.toggleQuickControls(false) },
                             onOpenDashboard = { viewModel.openDashboard() }
                         )
