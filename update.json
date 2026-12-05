@@ -1,6 +1,6 @@
 {
-  "versionCode": 13,
-  "versionName": "2.4.0",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.4.0/TV-PRO.apk",
-  "releaseNotes": "• Güvenli yerel YouTube Premium Giriş / Çıkış (Ayarlar'da, şifre TV'den asla çıkmaz — YouTube kanalları reklamsız!)\n• Resmi YouTube IFrame Player API (YT.Player): 1080p tercihi + canlı çözünürlük rozeti\n• ExoPlayer Kalite Seçici (Otomatik / En Yüksek 1080p–4K / Manuel katman)\n• Gerçek Zamanlı GPU Görüntü Modları: Normal / Keskin HD / Sinema Canlı"
+  "versionCode": 14,
+  "versionName": "2.4.1",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.4.1/TV-PRO.apk",
+  "releaseNotes": "• YouTube Premium girişine resmi QR kod ile giriş (youtube.com/tv) eklendi — kumandayla şifre yazmadan telefonla okutup giriş yapabilirsin"
 }

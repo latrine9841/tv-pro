@@ -17,8 +17,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,13 +48,26 @@ object YouTubeSessionHelper {
     }
 }
 
+private const val TV_USER_AGENT =
+    "Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) 85.0.4183.93/6.5 TV Safari/537.36"
+
+private const val MOBILE_USER_AGENT =
+    "Mozilla/5.0 (Linux; Android 13; TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36"
+
+private const val YT_TV_QR_LOGIN_URL = "https://www.youtube.com/tv#/signin"
+private const val YT_CLASSIC_LOGIN_URL =
+    "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F"
+
 /**
- * Opens Google's official sign-in page strictly inside the local TV WebView.
- * TV PRO never reads, logs, stores, or transmits credentials or cookies.
+ * Opens YouTube's official TV QR sign-in (with fallback to classic Google sign-in)
+ * strictly inside the local TV WebView. TV PRO never reads, logs, stores, or transmits
+ * any credentials or cookies.
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun YouTubeLoginDialog(onDismiss: () -> Unit) {
+    var useQrMode by remember { mutableStateOf(true) }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -66,20 +85,31 @@ fun YouTubeLoginDialog(onDismiss: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "YouTube Premium Giriş (Yerel Google Oturumu)",
+                        text = if (useQrMode) "YouTube Premium — QR ile Giriş" else "YouTube Premium — Klasik Giriş",
                         color = Color.White,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Şifren sadece televizyonundaki Google oturumunda kalır; TV PRO hiçbir verini okumaz.",
+                        text = if (useQrMode) {
+                            "Aşağıdaki ekrandan Giriş Yap → QR kodu telefonla okut. Şifren TV'den dışarı asla çıkmaz."
+                        } else {
+                            "Google hesabınla giriş yapıp Tamam'a bas. TV PRO hiçbir verini okumaz."
+                        },
                         color = TvColors.TextSecondary,
                         fontSize = 12.sp
                     )
                 }
-                FocusablePillButton("Tamam / Kapat", Icons.Default.Check, onClick = onDismiss)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FocusablePillButton(
+                        text = if (useQrMode) "Klasik Giriş" else "QR ile Giriş",
+                        icon = if (useQrMode) Icons.Default.Keyboard else Icons.Default.QrCode2,
+                        onClick = { useQrMode = !useQrMode }
+                    )
+                    FocusablePillButton("Tamam / Kapat", Icons.Default.Check, onClick = onDismiss)
+                }
             }
 
             AndroidView(
@@ -95,13 +125,21 @@ fun YouTubeLoginDialog(onDismiss: () -> Unit) {
                         settings.apply {
                             javaScriptEnabled = true
                             domStorageEnabled = true
-                            // Standard mobile Chrome UA so Google sign-in allows WebView login smoothly
-                            userAgentString =
-                                "Mozilla/5.0 (Linux; Android 13; TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36"
+                            loadWithOverviewMode = true
+                            useWideViewPort = true
+                            userAgentString = if (useQrMode) TV_USER_AGENT else MOBILE_USER_AGENT
                         }
                         webChromeClient = WebChromeClient()
                         webViewClient = WebViewClient()
-                        loadUrl("https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F")
+                        tag = useQrMode
+                        loadUrl(if (useQrMode) YT_TV_QR_LOGIN_URL else YT_CLASSIC_LOGIN_URL)
+                    }
+                },
+                update = { webView ->
+                    if (webView.tag != useQrMode) {
+                        webView.tag = useQrMode
+                        webView.settings.userAgentString = if (useQrMode) TV_USER_AGENT else MOBILE_USER_AGENT
+                        webView.loadUrl(if (useQrMode) YT_TV_QR_LOGIN_URL else YT_CLASSIC_LOGIN_URL)
                     }
                 },
                 modifier = Modifier
