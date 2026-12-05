@@ -165,10 +165,16 @@ private fun SmartYouTubeLivePlayer(
             onError = onError,
             modifier = modifier
         )
-        is ResolvedYouTube.WatchPage,
+        is ResolvedYouTube.EmbedVideo -> CleanYouTubeEmbedPlayer(
+            videoId = r.videoId,
+            onPlaying = onPlaying,
+            onBuffering = onBuffering,
+            onError = onError,
+            modifier = modifier
+        )
         ResolvedYouTube.Unavailable -> {
             LaunchedEffect(url, r) {
-                onError("Bu kanalda reklamsız canlı HLS akışı şu an aktif değil")
+                onError("Bu kanalda canlı yayın şu an aktif değil")
             }
         }
     }
@@ -339,27 +345,84 @@ private fun HlsExoPlayerView(
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun YouTubeLiveWebView(
-    url: String,
+private fun CleanYouTubeEmbedPlayer(
+    videoId: String,
     onPlaying: () -> Unit,
     onBuffering: () -> Unit,
     onError: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var isLoading by remember(url) { mutableStateOf(true) }
+    var isLoading by remember(videoId) { mutableStateOf(true) }
+    var webViewRef by remember { mutableStateOf<WebView?>(null) }
+    val lifecycleOwner = LocalLifecycleOwner.current
 
-    LaunchedEffect(url) {
+    val embedHtml = remember(videoId) {
+        """
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+          <style>
+            html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden;}
+            iframe{position:fixed;top:0;left:0;width:100vw;height:100vh;border:0;}
+          </style>
+        </head>
+        <body>
+          <iframe
+            src="https://www.youtube-nocookie.com/embed/$videoId?autoplay=1&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&fs=0"
+            allow="autoplay; encrypted-media; picture-in-picture"
+            allowfullscreen>
+          </iframe>
+        </body>
+        </html>
+        """.trimIndent()
+    }
+
+    LaunchedEffect(videoId) {
         isLoading = true
         onBuffering()
-        delay(3000)
+        delay(2200)
         isLoading = false
         onPlaying()
+    }
+
+    DisposableEffect(lifecycleOwner, webViewRef) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> {
+                    webViewRef?.onPause()
+                    webViewRef?.pauseTimers()
+                }
+                Lifecycle.Event.ON_RESUME -> {
+                    webViewRef?.resumeTimers()
+                    webViewRef?.onResume()
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            webViewRef?.apply {
+                onPause()
+                loadUrl("about:blank")
+                stopLoading()
+                destroy()
+            }
+            webViewRef = null
+        }
     }
 
     Box(modifier = modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
         AndroidView(
             factory = { ctx ->
                 WebView(ctx).apply {
+                    webViewRef = this
                     setBackgroundColor(Color.BLACK)
                     isFocusable = false
                     isFocusableInTouchMode = false
@@ -374,58 +437,34 @@ private fun YouTubeLiveWebView(
                         mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                         loadWithOverviewMode = true
                         useWideViewPort = true
-                        userAgentString =
-                            "Mozilla/5.0 (Linux; Android 13; TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36"
                     }
                     webChromeClient = WebChromeClient()
                     webViewClient = object : WebViewClient() {
-                        override fun onPageFinished(view: WebView?, finishedUrl: String?) {
-                            super.onPageFinished(view, finishedUrl)
-                            view?.evaluateJavascript(
-                                """
-                                (function() {
-                                  var css = 'html,body{margin:0!important;padding:0!important;overflow:hidden!important;background:#000!important;} ' +
-                                    'header,.mobile-topbar-header,ytm-mobile-topbar-renderer,.related-chips-slot-wrapper{display:none!important;} ' +
-                                    '#movie_player,.html5-video-player,video{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;z-index:99999!important;object-fit:contain!important;}';
-                                  var style = document.createElement('style');
-                                  style.innerHTML = css;
-                                  document.head.appendChild(style);
-                                  setTimeout(function(){
-                                    var v = document.querySelector('video');
-                                    if (v) { v.muted = false; v.play().catch(function(){}); }
-                                  }, 800);
-                                })();
-                                """.trimIndent(),
-                                null
-                            )
-                            isLoading = false
-                            onPlaying()
-                        }
-
                         override fun onReceivedError(
                             view: WebView?,
                             request: WebResourceRequest?,
                             error: WebResourceError?
                         ) {
                             if (request?.isForMainFrame == true) {
-                                onError("YouTube canlı yayını açılamadı")
+                                onError("Canlı yayın açılamadı")
                             }
                         }
                     }
-                    loadUrl(url)
+                    tag = videoId
+                    loadDataWithBaseURL("https://www.youtube-nocookie.com", embedHtml, "text/html", "UTF-8", null)
                 }
             },
             update = { webView ->
-                if (webView.tag != url) {
-                    webView.tag = url
-                    webView.loadUrl(url)
+                if (webView.tag != videoId) {
+                    webView.tag = videoId
+                    webView.loadDataWithBaseURL("https://www.youtube-nocookie.com", embedHtml, "text/html", "UTF-8", null)
                 }
             },
             modifier = Modifier.fillMaxSize()
         )
 
         if (isLoading) {
-            LoadingIndicatorOverlay("YouTube Canlı açılıyor...")
+            LoadingIndicatorOverlay("Canlı yayın açılıyor...")
         }
     }
 }

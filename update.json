@@ -1,6 +1,6 @@
 {
-  "versionCode": 9,
-  "versionName": "2.3.2",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.3.2/TV-PRO.apk",
-  "releaseNotes": "• Ana menüde arka planda devam eden hayalet yayın sesi kesin olarak düzeltildi\n• R8 ProGuard kuralları güncellendi: güncelleme sonrası Uygulamalarım düzeni artık asla sıfırlanmaz\n• CNN Türk vb. sadece YouTube'da olan kanallar için tek tıkla 'YouTube Uygulamasında Aç' eklendi"
+  "versionCode": 10,
+  "versionName": "2.3.3",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.3.3/TV-PRO.apk",
+  "releaseNotes": "• CNN Türk, Bloomberg HT, TV100, Ülke TV artık TV PRO'dan hiç çıkmadan dinamik videoId + tam ekran temiz embed oynatıcıda açılır\n• Çıkışta WebView ve ses anında temizlenir"
 }

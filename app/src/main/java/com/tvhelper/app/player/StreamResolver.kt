@@ -11,14 +11,14 @@ import java.util.concurrent.TimeUnit
 
 sealed class ResolvedYouTube {
     data class DirectHls(val hlsUrl: String) : ResolvedYouTube()
-    data class WatchPage(val url: String) : ResolvedYouTube()
+    data class EmbedVideo(val videoId: String) : ResolvedYouTube()
     data object Unavailable : ResolvedYouTube()
 }
 
 /**
- * Resolves official YouTube Live URLs into direct native HLS manifests for ExoPlayer
- * (so YouTube backups play smoothly without WebView embed blocks) and supports
- * auto-healing broken channel streams from the open legal Turkey M3U list.
+ * Resolves official YouTube Live URLs (e.g. https://www.youtube.com/@cnnturk/live)
+ * into either a direct native HLS manifest or a verified embeddable live videoId
+ * so channels play 100% inside TV PRO without leaving the app.
  */
 object StreamResolver {
 
@@ -29,7 +29,8 @@ object StreamResolver {
         .build()
 
     private val hlsRegex = Regex(""""hlsManifestUrl":"(https:[^"]+\.m3u8[^"]*)"""")
-    private val videoIdRegex = Regex(""""videoId":"([a-zA-Z0-9_-]{11})"""")
+    private val canonicalVidRegex = Regex("""<link rel="canonical" href="https://www\.youtube\.com/watch\?v=([a-zA-Z0-9_-]{11})">""")
+    private val directVidRegex = Regex("""(?:v=|youtu\.be/|embed/)([a-zA-Z0-9_-]{11})""")
 
     @Volatile
     private var cachedOpenTrChannels: List<Channel> = emptyList()
@@ -39,6 +40,13 @@ object StreamResolver {
 
     suspend fun resolveYouTubeLive(url: String): ResolvedYouTube = withContext(Dispatchers.IO) {
         try {
+            // If user already passed a direct watch/embed URL with videoId, verify embed directly
+            val directMatch = directVidRegex.find(url)
+            if (directMatch != null && !url.contains("/@")) {
+                val vid = directMatch.groupValues[1]
+                if (isEmbedAllowed(vid)) return@withContext ResolvedYouTube.EmbedVideo(vid)
+            }
+
             val req = Request.Builder()
                 .url(url)
                 .header(
@@ -46,6 +54,7 @@ object StreamResolver {
                     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
                 )
                 .header("Accept-Language", "tr-TR,tr;q=0.9,en;q=0.8")
+                .header("Cookie", "CONSENT=PENDING+999; SOCS=CAESEwgDEgk2ODE3MTY5NjQaAmVuIAEaBgiA_LyaBg")
                 .build()
 
             client.newCall(req).execute().use { resp ->
@@ -60,11 +69,9 @@ object StreamResolver {
                     return@withContext ResolvedYouTube.DirectHls(hlsUrl)
                 }
 
-                val isLive = html.contains("\"isLive\":true") || html.contains("\"isLiveContent\":true")
-                val vidMatch = videoIdRegex.find(html)
-                if (isLive && vidMatch != null) {
-                    val vid = vidMatch.groupValues[1]
-                    return@withContext ResolvedYouTube.WatchPage("https://m.youtube.com/watch?v=$vid")
+                val canonVid = canonicalVidRegex.find(html)?.groupValues?.get(1)
+                if (canonVid != null && isEmbedAllowed(canonVid)) {
+                    return@withContext ResolvedYouTube.EmbedVideo(canonVid)
                 }
                 ResolvedYouTube.Unavailable
             }
@@ -73,17 +80,25 @@ object StreamResolver {
         }
     }
 
-    /**
-     * Auto-heal: looks up a fresh legal HLS .m3u8 URL from iptv-org Turkey list
-     * when a channel's primary URL temporarily breaks.
-     */
+    private fun isEmbedAllowed(videoId: String): Boolean {
+        return try {
+            val req = Request.Builder()
+                .url("https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=$videoId&format=json")
+                .header("User-Agent", "Mozilla/5.0")
+                .build()
+            client.newCall(req).execute().use { it.isSuccessful }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     suspend fun findFreshHlsFromOpenTr(channel: Channel): String? = withContext(Dispatchers.IO) {
         try {
             val now = System.currentTimeMillis()
             if (cachedOpenTrChannels.isEmpty() || now - lastOpenTrFetchMs > TimeUnit.MINUTES.toMillis(30)) {
                 val req = Request.Builder()
                     .url(DefaultChannels.OPEN_TR_M3U_URL)
-                    .header("User-Agent", "TVPRO/2.1")
+                    .header("User-Agent", "TVPRO/2.3")
                     .build()
                 client.newCall(req).execute().use { resp ->
                     if (resp.isSuccessful) {
