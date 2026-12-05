@@ -1,6 +1,6 @@
 {
-  "versionCode": 1,
-  "versionName": "1.0.0",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/latest/download/TV-PRO.apk",
-  "releaseNotes": "TV PRO v1.0.0 ilk sürüm"
+  "versionCode": 2,
+  "versionName": "2.0.0",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.0.0/TV-PRO.apk",
+  "releaseNotes": "• Yeni Projectivy / Apple TV tarzı 60 FPS Launcher\n• Gerçek PNG kanal logoları + renkli rozetler\n• Üstteki IP yazısı kaldırıldı, 5 tema eklendi\n• Home tuşu yönlendirmesi (Erişilebilirlik)\n• OK basılı tutma menüsü, canlı taşıma ve TV'den uygulama silme"
 }

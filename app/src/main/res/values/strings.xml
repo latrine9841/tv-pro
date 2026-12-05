@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">TV PRO</string>
+    <string name="accessibility_service_desc">Kumandadaki Ana Sayfa (Home) tuşuna basıldığında doğrudan TV PRO ana ekranını açar.</string>
 </resources>

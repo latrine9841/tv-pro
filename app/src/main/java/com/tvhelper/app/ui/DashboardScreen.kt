@@ -1,11 +1,10 @@
 package com.tvhelper.app.ui
 
-import android.graphics.drawable.Drawable
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,11 +25,15 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LiveTv
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.OpenWith
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,24 +45,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.graphics.drawable.toBitmap
 import coil.compose.AsyncImage
 import com.tvhelper.app.model.Channel
 import com.tvhelper.app.model.ChannelEpgInfo
 import com.tvhelper.app.model.InstalledAppInfo
+import com.tvhelper.app.ui.theme.LauncherThemes
 import com.tvhelper.app.ui.theme.TvColors
+import com.tvhelper.app.ui.theme.channelBrandColor
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -69,43 +72,52 @@ import java.util.Locale
 fun DashboardScreen(
     state: TvUiState,
     epgLookup: (Channel) -> ChannelEpgInfo,
-    appIconLookup: (String) -> Drawable?,
     onSelectChannel: (Channel) -> Unit,
+    onLongPressChannel: (Channel) -> Unit,
     onLaunchApp: (String) -> Unit,
+    onLongPressApp: (InstalledAppInfo) -> Unit,
     onReturnToPlayer: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onDismissContextMenu: () -> Unit,
+    onPinApp: (String) -> Unit,
+    onStartMoveApp: (InstalledAppInfo) -> Unit,
+    onHideApp: (String) -> Unit,
+    onAppInfo: (String) -> Unit,
+    onUninstallApp: (String) -> Unit,
+    onToggleFavChannel: (Channel) -> Unit,
+    onStartMoveChannel: (Channel) -> Unit,
+    onHideChannel: (Channel) -> Unit,
+    onDeleteChannel: (Channel) -> Unit
 ) {
-    val firstCardFocus = remember { FocusRequester() }
-    var currentTime by remember { mutableStateOf("") }
+    val firstFocus = remember { FocusRequester() }
+    val theme = remember(state.settings.launcherTheme) { LauncherThemes.byId(state.settings.launcherTheme) }
+    val bgBrush = remember(state.settings.launcherTheme) { LauncherThemes.backgroundBrush(state.settings.launcherTheme) }
+    var clockText by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         try {
-            firstCardFocus.requestFocus()
+            firstFocus.requestFocus()
         } catch (_: Exception) {
         }
         val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
         while (true) {
-            currentTime = fmt.format(Date())
-            delay(15_000)
+            clockText = fmt.format(Date())
+            delay(20_000)
         }
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF0A1124), Color(0xFF060913), Color(0xFF04060D))
-                )
-            )
+            .background(bgBrush)
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 40.dp, vertical = 26.dp),
-            verticalArrangement = Arrangement.spacedBy(26.dp)
+            contentPadding = PaddingValues(horizontal = 44.dp, vertical = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(28.dp)
         ) {
-            // Top Header
-            item {
+            // Minimal Projectivy / Apple TV Top Bar (NO IP address!)
+            item(key = "header") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -115,43 +127,22 @@ fun DashboardScreen(
                         Text(
                             text = "TV",
                             color = Color.White,
-                            fontSize = 30.sp,
-                            fontWeight = FontWeight.ExtraBold
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.sp
                         )
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(6.dp))
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(6.dp))
                                 .background(TvColors.LiveRed)
-                                .padding(horizontal = 10.dp, vertical = 3.dp)
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
                             Text(
                                 text = "PRO",
                                 color = Color.White,
-                                fontSize = 16.sp,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.ExtraBold
-                            )
-                        }
-                        Spacer(Modifier.width(18.dp))
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(TvColors.SurfaceElevated)
-                                .border(1.dp, TvColors.BorderSubtle, RoundedCornerShape(999.dp))
-                                .padding(horizontal = 12.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                Icons.Default.Wifi,
-                                contentDescription = null,
-                                tint = TvColors.AccentCyan,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = state.webPanelUrl,
-                                color = TvColors.TextSecondary,
-                                fontSize = 12.sp
                             )
                         }
                     }
@@ -161,151 +152,208 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         FocusablePillButton("Canlı TV", Icons.Default.LiveTv, onClick = onReturnToPlayer)
-                        FocusablePillButton("Ayarlar / QR", Icons.Default.Settings, onClick = onOpenSettings)
-                        Spacer(Modifier.width(8.dp))
+                        FocusablePillButton("Ayarlar", Icons.Default.Settings, onClick = onOpenSettings)
+                        Spacer(Modifier.width(6.dp))
                         Text(
-                            text = currentTime,
-                            color = Color.White,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold
+                            text = clockText,
+                            color = Color.White.copy(alpha = 0.92f),
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Light
                         )
                     }
                 }
             }
 
-            // ROW 1 (EN ÜST): SON İZLENEN 5 KANAL (Hero Row)
-            item {
+            // ROW 1: SON İZLENEN 5 KANAL
+            item(key = "recent_row") {
                 Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(TvColors.LiveRed))
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = "Son İzlenen 5 Kanal",
-                            color = Color.White,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    SectionHeader(title = "Son İzlenenler", accent = TvColors.LiveRed, hint = "Düzenlemek için OK basılı tut")
                     Spacer(Modifier.height(12.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        itemsIndexed(state.recentChannels, key = { _, ch -> "recent_${ch.id}" }) { index, ch ->
-                            val isLastWatched = index == 0
-                            RecentChannelCard(
+                        itemsIndexed(state.recentChannels, key = { _, ch -> "rec_${ch.id}" }) { idx, ch ->
+                            val isMoving = (state.movingTarget as? MovingTarget.ChannelItem)?.channelId == ch.id
+                            RecentChannelTile(
                                 channel = ch,
-                                epgInfo = epgLookup(ch),
-                                isLastWatched = isLastWatched,
+                                epg = epgLookup(ch),
+                                isPrimary = idx == 0,
+                                isMoving = isMoving,
+                                accent = theme.accent,
                                 onClick = { onSelectChannel(ch) },
-                                modifier = if (index == 0) Modifier.focusRequester(firstCardFocus) else Modifier
+                                onLongClick = { onLongPressChannel(ch) },
+                                modifier = if (idx == 0) Modifier.focusRequester(firstFocus) else Modifier
                             )
                         }
                     }
                 }
             }
 
-            // ROW 2: FAVORİ KANALLARIM
+            // ROW 2: UYGULAMALARIM (Projectivy / Apple TV wide tiles, 60 FPS cached icons)
+            item(key = "apps_row") {
+                Column {
+                    SectionHeader(title = "Uygulamalarım", accent = theme.accent, hint = "Sabitle / Taşı / Sil için OK basılı tut")
+                    Spacer(Modifier.height(12.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        items(state.installedApps, key = { it.packageName }) { app ->
+                            val isMoving = (state.movingTarget as? MovingTarget.AppItem)?.packageName == app.packageName
+                            LauncherAppTile(
+                                app = app,
+                                iconBitmap = state.appIcons[app.packageName],
+                                isMoving = isMoving,
+                                accent = theme.accent,
+                                onClick = { onLaunchApp(app.packageName) },
+                                onLongClick = { onLongPressApp(app) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // ROW 3: FAVORİ KANALLAR
             if (state.favoriteChannels.isNotEmpty()) {
-                item {
+                item(key = "fav_row") {
                     Column {
-                        Text(
-                            text = "Favori Kanallarım",
-                            color = Color.White,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        SectionHeader(title = "Favori Kanallar", accent = TvColors.Gold)
                         Spacer(Modifier.height(12.dp))
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             items(state.favoriteChannels, key = { "fav_${it.id}" }) { ch ->
-                                CompactChannelCard(channel = ch, onClick = { onSelectChannel(ch) })
+                                val isMoving = (state.movingTarget as? MovingTarget.ChannelItem)?.channelId == ch.id
+                                ChannelTile(
+                                    channel = ch,
+                                    isMoving = isMoving,
+                                    accent = theme.accent,
+                                    onClick = { onSelectChannel(ch) },
+                                    onLongClick = { onLongPressChannel(ch) }
+                                )
                             }
                         }
                     }
                 }
             }
 
-            // ROW 3: UYGULAMALARIM (Sideload dahil tüm kurulu APK'lar!)
-            item {
+            // ROW 4: TÜM KANALLAR
+            item(key = "all_row") {
                 Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.Apps,
-                            contentDescription = null,
-                            tint = TvColors.AccentCyan,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = "Uygulamalarım (Tüm Kurulu Uygulamalar)",
-                            color = Color.White,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    SectionHeader(title = "Tüm Kanallar", accent = theme.accent)
                     Spacer(Modifier.height(12.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        items(state.installedApps, key = { it.packageName }) { app ->
-                            InstalledAppCard(
-                                app = app,
-                                iconDrawable = appIconLookup(app.packageName),
-                                onClick = { onLaunchApp(app.packageName) }
+                        items(state.visibleChannels, key = { "all_${it.id}" }) { ch ->
+                            val isMoving = (state.movingTarget as? MovingTarget.ChannelItem)?.channelId == ch.id
+                            ChannelTile(
+                                channel = ch,
+                                isMoving = isMoving,
+                                accent = theme.accent,
+                                onClick = { onSelectChannel(ch) },
+                                onLongClick = { onLongPressChannel(ch) }
                             )
                         }
                     }
                 }
             }
+        }
 
-            // ROW 4: TÜM KANALLAR
-            item {
-                Column {
-                    Text(
-                        text = "Tüm Kanallar (${state.visibleChannels.size})",
-                        color = Color.White,
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        items(state.visibleChannels, key = { "all_${it.id}" }) { ch ->
-                            CompactChannelCard(channel = ch, onClick = { onSelectChannel(ch) })
-                        }
-                    }
-                }
+        // Live Move Mode Top Banner
+        state.movingTarget?.let { target ->
+            val label = when (target) {
+                is MovingTarget.AppItem -> target.label
+                is MovingTarget.ChannelItem -> target.name
             }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 18.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(TvColors.AccentCyan)
+                    .padding(horizontal = 24.dp, vertical = 10.dp)
+            ) {
+                Text(
+                    text = "◀  $label taşınıyor  ▶   •   Kaydetmek için OK bas",
+                    color = Color(0xFF04101A),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+        }
+
+        // Long-Press Context Menu Overlay
+        state.contextMenuTarget?.let { target ->
+            ContextMenuOverlay(
+                target = target,
+                onDismiss = onDismissContextMenu,
+                onPinApp = onPinApp,
+                onStartMoveApp = onStartMoveApp,
+                onHideApp = onHideApp,
+                onAppInfo = onAppInfo,
+                onUninstallApp = onUninstallApp,
+                onToggleFavChannel = onToggleFavChannel,
+                onStartMoveChannel = onStartMoveChannel,
+                onHideChannel = onHideChannel,
+                onDeleteChannel = onDeleteChannel
+            )
         }
     }
 }
 
 @Composable
-private fun RecentChannelCard(
+private fun SectionHeader(title: String, accent: Color, hint: String = "") {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(4.dp, 18.dp).clip(RoundedCornerShape(2.dp)).background(accent))
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = title,
+                color = Color.White,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+        if (hint.isNotEmpty()) {
+            Text(
+                text = hint,
+                color = TvColors.TextSecondary.copy(alpha = 0.7f),
+                fontSize = 11.sp
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun RecentChannelTile(
     channel: Channel,
-    epgInfo: ChannelEpgInfo,
-    isLastWatched: Boolean,
+    epg: ChannelEpgInfo,
+    isPrimary: Boolean,
+    isMoving: Boolean,
+    accent: Color,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var focused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (focused) 1.06f else 1f, label = "recentScale")
 
     Box(
         modifier = modifier
-            .scale(scale)
-            .width(if (isLastWatched) 290.dp else 210.dp)
-            .height(145.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .width(if (isPrimary) 280.dp else 210.dp)
+            .height(132.dp)
+            .clip(RoundedCornerShape(16.dp))
             .background(
-                if (isLastWatched) {
-                    Brush.linearGradient(listOf(Color(0xFF15254A), Color(0xFF0E162B)))
-                } else {
-                    Brush.linearGradient(listOf(Color(0xFF131C33), Color(0xFF0B1120)))
-                }
+                if (focused) Color(0xFF1E2942) else Color(0xCC111829)
             )
             .border(
-                width = if (focused) 2.5.dp else 1.dp,
-                color = if (focused) TvColors.AccentCyan else if (isLastWatched) TvColors.LiveRed.copy(alpha = 0.55f) else TvColors.BorderSubtle,
-                shape = RoundedCornerShape(18.dp)
+                width = if (isMoving || focused) 2.5.dp else 1.dp,
+                color = when {
+                    isMoving -> TvColors.AccentCyan
+                    focused -> Color.White
+                    else -> Color.White.copy(alpha = 0.10f)
+                },
+                shape = RoundedCornerShape(16.dp)
             )
             .onFocusChanged { focused = it.isFocused }
             .focusable()
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(16.dp)
     ) {
         Column(
@@ -317,69 +365,37 @@ private fun RecentChannelCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (channel.logoUrl.isNotBlank()) {
-                    AsyncImage(
-                        model = channel.logoUrl,
-                        contentDescription = channel.name,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .size(46.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color.White.copy(alpha = 0.08f))
-                            .padding(5.dp)
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .size(46.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(TvColors.AccentCyan.copy(alpha = 0.16f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = channel.number.toString(),
-                            color = TvColors.AccentCyan,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 18.sp
-                        )
-                    }
-                }
-
+                ChannelLogoBadge(channel = channel, sizeDp = 48)
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(if (isLastWatched) TvColors.LiveRed else TvColors.SurfaceElevated)
-                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (isPrimary) TvColors.LiveRed else Color.White.copy(alpha = 0.10f))
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        Icons.Default.PlayArrow,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(Modifier.width(3.dp))
+                    Box(Modifier.size(6.dp).clip(CircleShape).background(if (isPrimary) Color.White else TvColors.LiveRed))
+                    Spacer(Modifier.width(5.dp))
                     Text(
-                        text = if (isLastWatched) "SON İZLENEN" else "CANLI",
+                        text = if (isPrimary) "SON İZLENEN" else "CANLI",
                         color = Color.White,
                         fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
 
             Column {
                 Text(
-                    text = "${channel.number}. ${channel.name}",
+                    text = channel.name,
                     color = Color.White,
-                    fontSize = if (isLastWatched) 19.sp else 16.sp,
+                    fontSize = if (isPrimary) 18.sp else 16.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = epgInfo.current?.title ?: channel.category,
-                    color = TvColors.TextSecondary,
+                    text = epg.current?.title ?: "${channel.number} • ${channel.category}",
+                    color = if (focused) accent else TvColors.TextSecondary,
                     fontSize = 12.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -389,29 +405,35 @@ private fun RecentChannelCard(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun CompactChannelCard(
+private fun ChannelTile(
     channel: Channel,
-    onClick: () -> Unit
+    isMoving: Boolean,
+    accent: Color,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (focused) 1.06f else 1f, label = "compactScale")
 
     Column(
         modifier = Modifier
-            .scale(scale)
             .width(156.dp)
-            .height(108.dp)
+            .height(104.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(TvColors.Surface)
+            .background(if (focused) Color(0xFF1D2740) else Color(0xBA0F1627))
             .border(
-                width = if (focused) 2.5.dp else 1.dp,
-                color = if (focused) TvColors.AccentCyan else TvColors.BorderSubtle,
+                width = if (isMoving || focused) 2.5.dp else 1.dp,
+                color = when {
+                    isMoving -> TvColors.AccentCyan
+                    focused -> Color.White
+                    else -> Color.White.copy(alpha = 0.09f)
+                },
                 shape = RoundedCornerShape(14.dp)
             )
             .onFocusChanged { focused = it.isFocused }
             .focusable()
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(12.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
@@ -420,118 +442,97 @@ private fun CompactChannelCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (channel.logoUrl.isNotBlank()) {
-                AsyncImage(
-                    model = channel.logoUrl,
-                    contentDescription = channel.name,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color.White.copy(alpha = 0.08f))
-                        .padding(4.dp)
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(TvColors.SurfaceElevated),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(channel.name.take(2).uppercase(), color = TvColors.AccentCyan, fontWeight = FontWeight.Bold)
-                }
-            }
+            ChannelLogoBadge(channel = channel, sizeDp = 40)
             Text(
                 text = "#${channel.number}",
-                color = TvColors.TextSecondary,
-                fontSize = 12.sp,
+                color = if (focused) accent else TvColors.TextSecondary,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold
             )
         }
-        Column {
-            Text(
-                text = channel.name,
-                color = Color.White,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = channel.category,
-                color = TvColors.TextSecondary,
-                fontSize = 11.sp,
-                maxLines = 1
-            )
-        }
+        Text(
+            text = channel.name,
+            color = Color.White,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun InstalledAppCard(
+private fun LauncherAppTile(
     app: InstalledAppInfo,
-    iconDrawable: Drawable?,
-    onClick: () -> Unit
+    iconBitmap: ImageBitmap?,
+    isMoving: Boolean,
+    accent: Color,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (focused) 1.07f else 1f, label = "appScale")
-    val iconBitmap = remember(app.packageName) {
-        try {
-            iconDrawable?.toBitmap(128, 128)?.asImageBitmap()
-        } catch (_: Exception) {
-            null
-        }
-    }
 
-    Column(
+    Box(
         modifier = Modifier
-            .scale(scale)
-            .width(150.dp)
-            .height(126.dp)
+            .width(176.dp)
+            .height(108.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(TvColors.Surface)
+            .background(if (focused) Color(0xFF202B46) else Color(0xC211182A))
             .border(
-                width = if (focused) 2.5.dp else 1.dp,
-                color = if (focused) TvColors.AccentCyan else TvColors.BorderSubtle,
+                width = if (isMoving || focused) 2.5.dp else 1.dp,
+                color = when {
+                    isMoving -> TvColors.AccentCyan
+                    focused -> Color.White
+                    else -> Color.White.copy(alpha = 0.09f)
+                },
                 shape = RoundedCornerShape(16.dp)
             )
             .onFocusChanged { focused = it.isFocused }
             .focusable()
-            .clickable(onClick = onClick)
-            .padding(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(12.dp)
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            if (app.isSideloaded) {
-                Text(
-                    text = "APK",
-                    color = TvColors.LiveRed,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(TvColors.LiveRed.copy(alpha = 0.18f))
-                        .padding(horizontal = 5.dp, vertical = 2.dp)
-                )
-            }
+        if (app.isPinned) {
+            Icon(
+                Icons.Default.PushPin,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(14.dp).align(Alignment.TopStart)
+            )
+        }
+        if (app.isSideloaded) {
+            Text(
+                text = "APK",
+                color = TvColors.LiveRed,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(TvColors.LiveRed.copy(alpha = 0.18f))
+                    .padding(horizontal = 5.dp, vertical = 1.dp)
+            )
+        }
+
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
             if (iconBitmap != null) {
                 Image(
                     bitmap = iconBitmap,
                     contentDescription = app.label,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .size(56.dp)
-                        .align(Alignment.Center)
-                        .clip(RoundedCornerShape(12.dp))
+                        .height(52.dp)
+                        .clip(RoundedCornerShape(10.dp))
                 )
             } else {
                 Box(
                     modifier = Modifier
-                        .size(56.dp)
-                        .align(Alignment.Center)
+                        .size(48.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(TvColors.SurfaceElevated),
                     contentAlignment = Alignment.Center
@@ -539,15 +540,220 @@ private fun InstalledAppCard(
                     Text(app.label.take(2).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
                 }
             }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = app.label,
+                color = if (focused) Color.White else Color.White.copy(alpha = 0.85f),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
+    }
+}
 
+/**
+ * Renders a crisp brand-colored monogram badge underneath Coil's AsyncImage so
+ * channel tiles ALWAYS look sharp even while PNG logos load or if offline.
+ */
+@Composable
+fun ChannelLogoBadge(channel: Channel, sizeDp: Int) {
+    val bgColor = remember(channel.id, channel.category) { channelBrandColor(channel.id, channel.category) }
+    val shortLabel = remember(channel.name) {
+        val parts = channel.name.split(" ").filter { it.isNotBlank() }
+        if (parts.size >= 2) (parts[0].take(2) + parts[1].take(1)).uppercase()
+        else channel.name.take(3).uppercase()
+    }
+
+    Box(
+        modifier = Modifier
+            .size(sizeDp.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(bgColor),
+        contentAlignment = Alignment.Center
+    ) {
         Text(
-            text = app.label,
+            text = shortLabel,
             color = Color.White,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            fontSize = (sizeDp / 3).sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+        if (channel.logoUrl.isNotBlank()) {
+            AsyncImage(
+                model = channel.logoUrl,
+                contentDescription = channel.name,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.White.copy(alpha = 0.92f))
+                    .padding(5.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ContextMenuOverlay(
+    target: ContextMenuTarget,
+    onDismiss: () -> Unit,
+    onPinApp: (String) -> Unit,
+    onStartMoveApp: (InstalledAppInfo) -> Unit,
+    onHideApp: (String) -> Unit,
+    onAppInfo: (String) -> Unit,
+    onUninstallApp: (String) -> Unit,
+    onToggleFavChannel: (Channel) -> Unit,
+    onStartMoveChannel: (Channel) -> Unit,
+    onHideChannel: (Channel) -> Unit,
+    onDeleteChannel: (Channel) -> Unit
+) {
+    val firstFocus = remember { FocusRequester() }
+    LaunchedEffect(target) {
+        try {
+            firstFocus.requestFocus()
+        } catch (_: Exception) {
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xAD040710)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier
+                .width(380.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(TvColors.Surface)
+                .border(1.5.dp, TvColors.AccentCyan.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
+                .padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            when (target) {
+                is ContextMenuTarget.AppItem -> {
+                    val app = target.app
+                    Text(app.label, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(app.packageName, color = TvColors.TextSecondary, fontSize = 11.sp, maxLines = 1)
+                    Spacer(Modifier.height(6.dp))
+                    ContextMenuAction(
+                        label = if (app.isPinned) "Sabitlemeyi Kaldır" else "En Üste Sabitle",
+                        icon = Icons.Default.PushPin,
+                        onClick = { onPinApp(app.packageName) },
+                        modifier = Modifier.focusRequester(firstFocus)
+                    )
+                    ContextMenuAction(
+                        label = "Sırayı Değiştir (Taşı)",
+                        icon = Icons.Default.OpenWith,
+                        onClick = { onStartMoveApp(app) }
+                    )
+                    ContextMenuAction(
+                        label = "Launcher'dan Gizle",
+                        icon = Icons.Default.VisibilityOff,
+                        onClick = { onHideApp(app.packageName) }
+                    )
+                    ContextMenuAction(
+                        label = "Uygulama Bilgisi",
+                        icon = Icons.Default.Info,
+                        onClick = { onAppInfo(app.packageName) }
+                    )
+                    ContextMenuAction(
+                        label = "Uygulamayı Kaldır (TV'den Sil)",
+                        icon = Icons.Default.Delete,
+                        isDanger = true,
+                        onClick = { onUninstallApp(app.packageName) }
+                    )
+                }
+
+                is ContextMenuTarget.ChannelItem -> {
+                    val ch = target.channel
+                    Text("${ch.number}. ${ch.name}", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(ch.category, color = TvColors.TextSecondary, fontSize = 12.sp)
+                    Spacer(Modifier.height(6.dp))
+                    ContextMenuAction(
+                        label = if (ch.isFavorite) "Favorilerden Çıkar" else "Favorilere Ekle",
+                        icon = Icons.Default.Star,
+                        onClick = { onToggleFavChannel(ch) },
+                        modifier = Modifier.focusRequester(firstFocus)
+                    )
+                    ContextMenuAction(
+                        label = "Sırayı Değiştir (Taşı)",
+                        icon = Icons.Default.OpenWith,
+                        onClick = { onStartMoveChannel(ch) }
+                    )
+                    ContextMenuAction(
+                        label = "Kanalı Gizle",
+                        icon = Icons.Default.VisibilityOff,
+                        onClick = { onHideChannel(ch) }
+                    )
+                    ContextMenuAction(
+                        label = "Kanalı Sil",
+                        icon = Icons.Default.Delete,
+                        isDanger = true,
+                        onClick = { onDeleteChannel(ch) }
+                    )
+                }
+            }
+
+            ContextMenuAction(
+                label = "Kapat",
+                icon = Icons.Default.Close,
+                onClick = onDismiss
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ContextMenuAction(
+    label: String,
+    icon: ImageVector,
+    isDanger: Boolean = false,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var focused by remember { mutableStateOf(false) }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                when {
+                    focused && isDanger -> TvColors.LiveRed
+                    focused -> TvColors.AccentCyan
+                    else -> TvColors.SurfaceElevated
+                }
+            )
+            .onFocusChanged { focused = it.isFocused }
+            .focusable()
+            .combinedClickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = when {
+                focused && isDanger -> Color.White
+                focused -> Color(0xFF04101A)
+                isDanger -> TvColors.LiveRed
+                else -> Color.White
+            },
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = label,
+            color = when {
+                focused && isDanger -> Color.White
+                focused -> Color(0xFF04101A)
+                isDanger -> Color(0xFFFF7A93)
+                else -> Color.White
+            },
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold
         )
     }
 }

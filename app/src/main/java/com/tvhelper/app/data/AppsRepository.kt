@@ -3,14 +3,20 @@ package com.tvhelper.app.data
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.drawable.Drawable
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
 import com.tvhelper.app.model.AppSettings
 import com.tvhelper.app.model.InstalledAppInfo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
- * Discovers ALL launchable apps on the Android TV, including both:
- * - Standard Android TV apps (LEANBACK_LAUNCHER)
- * - Sideloaded phone/tablet APKs (standard LAUNCHER only, which Google TV hides from the home screen!)
+ * Discovers ALL launchable apps on Android TV (including sideloaded APKs),
+ * caches their icons off the UI thread for 60 FPS scrolling, and supports
+ * custom ordering, pinning, hiding, app info, and direct uninstallation.
  */
 class AppsRepository(private val context: Context) {
 
@@ -26,7 +32,6 @@ class AppsRepository(private val context: Context) {
 
         val allResolveInfos = LinkedHashMap<String, String>()
 
-        // Add Leanback apps first
         pm.queryIntentActivities(leanbackIntent, 0).forEach { ri ->
             val pkg = ri.activityInfo.packageName
             if (pkg != context.packageName) {
@@ -34,7 +39,6 @@ class AppsRepository(private val context: Context) {
             }
         }
 
-        // Add standard (sideloaded) apps that Google TV hides
         pm.queryIntentActivities(standardIntent, 0).forEach { ri ->
             val pkg = ri.activityInfo.packageName
             if (pkg != context.packageName && !allResolveInfos.containsKey(pkg)) {
@@ -44,6 +48,7 @@ class AppsRepository(private val context: Context) {
 
         val pinnedSet = settings.pinnedAppPackages.toSet()
         val hiddenSet = settings.hiddenAppPackages.toSet()
+        val orderMap = settings.customAppOrder.withIndex().associate { it.value to it.index }
 
         return allResolveInfos.entries
             .map { (pkg, label) ->
@@ -58,22 +63,30 @@ class AppsRepository(private val context: Context) {
             .filter { includeHidden || !it.isHidden }
             .sortedWith(
                 compareByDescending<InstalledAppInfo> { it.isPinned }
+                    .thenBy { orderMap[it.packageName] ?: Int.MAX_VALUE }
                     .thenByDescending { it.isSideloaded }
                     .thenBy { it.label.lowercase() }
             )
     }
 
-    fun getAppIcon(packageName: String): Drawable? {
-        return try {
-            pm.getApplicationBanner(packageName) ?: pm.getApplicationIcon(packageName)
-        } catch (_: Exception) {
-            try {
-                pm.getApplicationIcon(packageName)
-            } catch (_: Exception) {
-                null
+    /**
+     * Loads and scales app icons on Dispatchers.IO so Compose never blocks the UI thread.
+     */
+    suspend fun loadIconsMap(apps: List<InstalledAppInfo>): Map<String, ImageBitmap> =
+        withContext(Dispatchers.IO) {
+            val map = HashMap<String, ImageBitmap>(apps.size)
+            for (app in apps) {
+                try {
+                    val drawable = pm.getApplicationBanner(app.packageName)
+                        ?: pm.getApplicationIcon(app.packageName)
+                    val w = if (drawable.intrinsicWidth > drawable.intrinsicHeight * 1.3f) 192 else 96
+                    val h = 96
+                    map[app.packageName] = drawable.toBitmap(w, h).asImageBitmap()
+                } catch (_: Exception) {
+                }
             }
+            map
         }
-    }
 
     fun launchApp(packageName: String): Boolean {
         return try {
@@ -86,6 +99,31 @@ class AppsRepository(private val context: Context) {
             } else {
                 false
             }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun uninstallApp(packageName: String): Boolean {
+        return try {
+            val intent = Intent(Intent.ACTION_DELETE, Uri.parse("package:$packageName")).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun openAppInfo(packageName: String): Boolean {
+        return try {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.parse("package:$packageName")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            true
         } catch (_: Exception) {
             false
         }

@@ -226,19 +226,8 @@ private fun BottomChannelInfoBar(
             Spacer(Modifier.width(16.dp))
 
             // Logo
-            if (channel.logoUrl.isNotBlank()) {
-                AsyncImage(
-                    model = channel.logoUrl,
-                    contentDescription = channel.name,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .size(54.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Color.White.copy(alpha = 0.08f))
-                        .padding(6.dp)
-                )
-                Spacer(Modifier.width(16.dp))
-            }
+            ChannelLogoBadge(channel = channel, sizeDp = 54)
+            Spacer(Modifier.width(16.dp))
 
             // Channel Name + EPG
             Column(modifier = Modifier.weight(1f)) {
@@ -455,19 +444,8 @@ private fun ChannelGuideDrawer(
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.width(34.dp)
                     )
-                    if (ch.logoUrl.isNotBlank()) {
-                        AsyncImage(
-                            model = ch.logoUrl,
-                            contentDescription = ch.name,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(Color.White.copy(alpha = 0.08f))
-                                .padding(3.dp)
-                        )
-                        Spacer(Modifier.width(12.dp))
-                    }
+                    ChannelLogoBadge(channel = ch, sizeDp = 36)
+                    Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = ch.name,

@@ -18,15 +18,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -46,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tvhelper.app.BuildConfig
+import com.tvhelper.app.ui.theme.LauncherThemes
 import com.tvhelper.app.ui.theme.TvColors
 
 @Composable
@@ -55,6 +61,9 @@ fun SettingsScreen(
     onToggleAutoBoot: (Boolean) -> Unit,
     onToggleStartInPlayer: (Boolean) -> Unit,
     onToggleAutoUpdates: (Boolean) -> Unit,
+    onToggleOverrideHome: (Boolean) -> Unit,
+    onSelectTheme: (String) -> Unit,
+    onUnhideAll: () -> Unit,
     onCheckUpdate: () -> Unit,
     onSyncCloud: () -> Unit,
     onRefreshEpg: () -> Unit,
@@ -67,7 +76,7 @@ fun SettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(TvColors.Background)
-            .padding(horizontal = 44.dp, vertical = 26.dp)
+            .padding(horizontal = 44.dp, vertical = 24.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -78,7 +87,7 @@ fun SettingsScreen(
                 FocusablePillButton("Geri", Icons.AutoMirrored.Filled.ArrowBack, onClick = onBack)
                 Spacer(Modifier.width(18.dp))
                 Text(
-                    text = "TV PRO — Ayarlar, Sync ve Güncelleme",
+                    text = "TV PRO — Ayarlar",
                     color = Color.White,
                     fontSize = 23.sp,
                     fontWeight = FontWeight.Bold
@@ -91,31 +100,31 @@ fun SettingsScreen(
             )
         }
 
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(20.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth().weight(1f),
             horizontalArrangement = Arrangement.spacedBy(26.dp)
         ) {
-            // Left: QR Code & Mac/Windows/Phone Panel card
+            // Left: QR Code & Wi-Fi Panel card (ONLY shown here, never on main Launcher!)
             Column(
                 modifier = Modifier
-                    .width(340.dp)
+                    .width(320.dp)
                     .clip(RoundedCornerShape(20.dp))
                     .background(TvColors.Surface)
-                    .border(1.dp, TvColors.AccentCyan.copy(alpha = 0.4f), RoundedCornerShape(20.dp))
+                    .border(1.dp, TvColors.AccentCyan.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
                     .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
                     text = "Mac / Windows / Telefon Paneli",
                     color = TvColors.AccentCyan,
-                    fontSize = 17.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Aynı Wi-Fi'dan bu adresi aç veya QR okut. GitHub repo adresini buradan girerek ücretsiz OTA güncelleme ve bulut sync'i aktif edebilirsin.",
+                    text = "Aynı Wi-Fi'dan bu adresi aç veya QR okut; kanalları, uygulamaları ve kumandayı uzaktan yönet.",
                     color = TvColors.TextSecondary,
                     fontSize = 12.sp
                 )
@@ -130,7 +139,7 @@ fun SettingsScreen(
                         Image(
                             bitmap = state.qrBitmap.asImageBitmap(),
                             contentDescription = "Wi-Fi Panel QR",
-                            modifier = Modifier.size(175.dp)
+                            modifier = Modifier.size(168.dp)
                         )
                     }
                 }
@@ -138,91 +147,170 @@ fun SettingsScreen(
                 Text(
                     text = state.webPanelUrl,
                     color = Color.White,
-                    fontSize = 16.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
                 if (state.settings.githubRepo.isNotBlank()) {
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "Bulut/OTA: ${state.settings.githubRepo}",
+                        text = "OTA/Bulut: ${state.settings.githubRepo}",
                         color = TvColors.AccentCyan,
-                        fontSize = 12.sp
+                        fontSize = 11.sp
                     )
                 }
             }
 
-            // Right: Settings toggles & actions
-            Column(
+            // Right: Scrollable settings list
+            LazyColumn(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                SettingsToggleRow(
-                    title = "TV açılınca TV PRO otomatik başlasın",
-                    subtitle = "Televizyon açıldığında uygulama otomatik olarak ekrana gelir",
-                    checked = state.settings.autoStartOnBoot,
-                    onCheckedChange = onToggleAutoBoot
-                )
-
-                SettingsToggleRow(
-                    title = "Açılışta direkt son izlenen kanalı aç",
-                    subtitle = "Kapalıysa önce Son İzlenen 5 Kanal ve Uygulamalarım (Launcher) açılır",
-                    checked = state.settings.startInFullscreenPlayer,
-                    onCheckedChange = onToggleStartInPlayer
-                )
-
-                SettingsToggleRow(
-                    title = "Açılışta otomatik OTA güncelleme kontrolü",
-                    subtitle = "Yeni APK yayınlandığında USB gerekmeden ekranda güncelleme uyarısı çıkar",
-                    checked = state.settings.autoCheckUpdates,
-                    onCheckedChange = onToggleAutoUpdates
-                )
-
-                Spacer(Modifier.height(4.dp))
-
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FocusablePillButton(
-                        text = if (state.isCheckingUpdate) "Kontrol Ediliyor..." else "Güncelleme Kontrol Et (OTA)",
-                        icon = Icons.Default.SystemUpdate,
-                        onClick = onCheckUpdate
-                    )
-                    FocusablePillButton(
-                        text = if (state.isSyncingCloud) "Senkronize Ediliyor..." else "Buluttan Kanalları Çek",
-                        icon = Icons.Default.CloudSync,
-                        onClick = onSyncCloud
-                    )
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FocusablePillButton(
-                        text = "Varsayılan Launcher Seç",
-                        icon = Icons.Default.Home,
-                        onClick = {
-                            try {
-                                context.startActivity(
-                                    Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                )
-                            } catch (_: Exception) {
+                // Theme Selector
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(TvColors.Surface)
+                            .border(1.dp, TvColors.BorderSubtle, RoundedCornerShape(14.dp))
+                            .padding(14.dp)
+                    ) {
+                        Text("Launcher Teması (Arka Plan)", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(10.dp))
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(LauncherThemes.all) { theme ->
+                                var focused by remember { mutableStateOf(false) }
+                                val selected = state.settings.launcherTheme == theme.id
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (focused) TvColors.AccentCyan else theme.colors.first())
+                                        .border(
+                                            width = if (focused || selected) 2.dp else 1.dp,
+                                            color = if (focused) Color.White else if (selected) TvColors.AccentCyan else TvColors.BorderSubtle,
+                                            shape = RoundedCornerShape(10.dp)
+                                        )
+                                        .onFocusChanged { focused = it.isFocused }
+                                        .focusable()
+                                        .clickable { onSelectTheme(theme.id) }
+                                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                                ) {
+                                    Text(
+                                        text = theme.label,
+                                        color = if (focused) Color(0xFF04101A) else Color.White,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
                             }
                         }
-                    )
-                    FocusablePillButton(
-                        text = if (state.epgLoading) "EPG Güncelleniyor..." else "EPG Güncelle",
-                        icon = Icons.Default.Refresh,
-                        onClick = onRefreshEpg
+                    }
+                }
+
+                // Home Button Override + Accessibility Shortcut
+                item {
+                    SettingsToggleRow(
+                        title = "Kumanda Home tuşu her zaman TV PRO'yu açsın",
+                        subtitle = "Aşağıdaki 'Erişilebilirlik İznini Aç' butonundan TV PRO'yu 1 kez aktif etmen yeterli",
+                        checked = state.settings.overrideHomeButton,
+                        onCheckedChange = onToggleOverrideHome
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FocusablePillButton(
-                        text = "Açık TR Listeyi Ekle",
-                        icon = Icons.Default.CloudDownload,
-                        onClick = onSyncOpenTr
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FocusablePillButton(
+                            text = "Home Tuşu İznini Aç (Erişilebilirlik)",
+                            icon = Icons.Default.AccessibilityNew,
+                            onClick = {
+                                try {
+                                    context.startActivity(
+                                        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                } catch (_: Exception) {
+                                }
+                            }
+                        )
+                        FocusablePillButton(
+                            text = "Varsayılan Launcher",
+                            icon = Icons.Default.Home,
+                            onClick = {
+                                try {
+                                    context.startActivity(
+                                        Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                } catch (_: Exception) {
+                                }
+                            }
+                        )
+                    }
+                }
+
+                item {
+                    SettingsToggleRow(
+                        title = "TV açılınca TV PRO otomatik başlasın",
+                        subtitle = "Televizyon açıldığında uygulama otomatik olarak ekrana gelir",
+                        checked = state.settings.autoStartOnBoot,
+                        onCheckedChange = onToggleAutoBoot
                     )
-                    FocusablePillButton(
-                        text = "Varsayılanlara Sıfırla",
-                        icon = Icons.Default.RestartAlt,
-                        onClick = onResetDefaults
+                }
+
+                item {
+                    SettingsToggleRow(
+                        title = "Açılışta direkt son izlenen kanalı aç",
+                        subtitle = "Kapalıysa önce TV PRO Launcher (Son 5 Kanal + Uygulamalarım) açılır",
+                        checked = state.settings.startInFullscreenPlayer,
+                        onCheckedChange = onToggleStartInPlayer
                     )
+                }
+
+                item {
+                    SettingsToggleRow(
+                        title = "Açılışta otomatik OTA güncelleme kontrolü",
+                        subtitle = "Yeni APK yayınlandığında USB gerekmeden ekranda güncelleme uyarısı çıkar",
+                        checked = state.settings.autoCheckUpdates,
+                        onCheckedChange = onToggleAutoUpdates
+                    )
+                }
+
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FocusablePillButton(
+                            text = if (state.isCheckingUpdate) "Kontrol Ediliyor..." else "Güncelleme Kontrol Et",
+                            icon = Icons.Default.SystemUpdate,
+                            onClick = onCheckUpdate
+                        )
+                        FocusablePillButton(
+                            text = if (state.isSyncingCloud) "Senkronize Ediliyor..." else "Buluttan Çek",
+                            icon = Icons.Default.CloudSync,
+                            onClick = onSyncCloud
+                        )
+                        FocusablePillButton(
+                            text = if (state.epgLoading) "Yükleniyor..." else "EPG Güncelle",
+                            icon = Icons.Default.Refresh,
+                            onClick = onRefreshEpg
+                        )
+                    }
+                }
+
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FocusablePillButton(
+                            text = "Gizlenenleri Geri Göster",
+                            icon = Icons.Default.Visibility,
+                            onClick = onUnhideAll
+                        )
+                        FocusablePillButton(
+                            text = "Açık TR Listeyi Ekle",
+                            icon = Icons.Default.CloudDownload,
+                            onClick = onSyncOpenTr
+                        )
+                        FocusablePillButton(
+                            text = "Sıfırla",
+                            icon = Icons.Default.RestartAlt,
+                            onClick = onResetDefaults
+                        )
+                    }
                 }
             }
         }

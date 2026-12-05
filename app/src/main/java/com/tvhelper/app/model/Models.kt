@@ -56,6 +56,9 @@ data class AppSettings(
     val recentChannelIds: List<String> = listOf("trt1", "trthaber", "atv", "kanald", "trtspor"),
     val pinnedAppPackages: List<String> = emptyList(),
     val hiddenAppPackages: List<String> = emptyList(),
+    val customAppOrder: List<String> = emptyList(),
+    val launcherTheme: String = "aurora",  // aurora, oled, ocean, graphite, crimson
+    val overrideHomeButton: Boolean = true,
     // Free GitHub OTA & Cloud Sync settings (editable anytime from Web Panel / Mac / Windows!)
     val githubRepo: String = "latrine9841/tv-pro",
     val updateJsonUrl: String = "",       // optional custom update.json URL; auto-derived from githubRepo if blank
