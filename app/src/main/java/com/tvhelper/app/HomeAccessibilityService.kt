@@ -4,13 +4,12 @@ import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
-import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import com.tvhelper.app.data.ChannelRepository
 
 /**
- * Intercepts hardware KEYCODE_HOME and stock Google TV launcher windows
- * so pressing Home on the remote always opens TV PRO immediately.
+ * Watches for stock Google TV launcher windows and redirects to TV PRO Dashboard.
+ * Intentionally does NOT request key-event filtering so Android TV does not auto-disable it.
  */
 class HomeAccessibilityService : AccessibilityService() {
 
@@ -38,34 +37,6 @@ class HomeAccessibilityService : AccessibilityService() {
 
     private var lastRedirectMs = 0L
 
-    override fun onServiceConnected() {
-        super.onServiceConnected()
-        // Keep service alive and bound cleanly on Android TV 11-14
-        try {
-            serviceInfo = serviceInfo?.apply {
-                flags = flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
-            }
-        } catch (_: Exception) {
-        }
-    }
-
-    override fun onKeyEvent(event: KeyEvent?): Boolean {
-        if (event != null && event.keyCode == KeyEvent.KEYCODE_HOME) {
-            val enabled = try {
-                ChannelRepository(this).loadSettings().overrideHomeButton
-            } catch (_: Exception) {
-                true
-            }
-            if (enabled) {
-                if (event.action == KeyEvent.ACTION_UP) {
-                    launchTvProDashboard()
-                }
-                return true
-            }
-        }
-        return super.onKeyEvent(event)
-    }
-
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null || event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
@@ -78,12 +49,8 @@ class HomeAccessibilityService : AccessibilityService() {
         }
         if (!enabled) return
 
-        launchTvProDashboard()
-    }
-
-    private fun launchTvProDashboard() {
         val now = System.currentTimeMillis()
-        if (now - lastRedirectMs < 350L) return
+        if (now - lastRedirectMs < 400L) return
         lastRedirectMs = now
 
         val intent = Intent(this, MainActivity::class.java).apply {
