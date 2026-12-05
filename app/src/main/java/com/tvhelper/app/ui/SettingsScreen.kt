@@ -51,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tvhelper.app.BuildConfig
+import com.tvhelper.app.HomeAccessibilityService
 import com.tvhelper.app.ui.theme.LauncherThemes
 import com.tvhelper.app.ui.theme.TvColors
 
@@ -218,9 +219,15 @@ fun SettingsScreen(
                 }
 
                 item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val accessibilityActive = remember(state.screen) {
+                        HomeAccessibilityService.isServiceEnabled(context)
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         FocusablePillButton(
-                            text = "Home Tuşu İznini Aç (Erişilebilirlik)",
+                            text = if (accessibilityActive) "Home Erişilebilirlik: AKTİF ✓" else "Home Tuşu İznini Aç (KAPALI)",
                             icon = Icons.Default.AccessibilityNew,
                             onClick = {
                                 try {

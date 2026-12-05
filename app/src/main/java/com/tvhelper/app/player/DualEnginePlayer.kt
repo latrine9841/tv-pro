@@ -151,7 +151,7 @@ private fun SmartYouTubeLivePlayer(
     }
 
     when (val r = resolved) {
-        null -> LoadingIndicatorOverlay("YouTube canlı akışı çözülüyor...")
+        null -> LoadingIndicatorOverlay("Canlı akış çözülüyor...")
         is ResolvedYouTube.DirectHls -> HlsExoPlayerView(
             url = r.hlsUrl,
             aspectRatioMode = aspectRatioMode,
@@ -161,14 +161,12 @@ private fun SmartYouTubeLivePlayer(
             onError = onError,
             modifier = modifier
         )
-        is ResolvedYouTube.WatchPage -> YouTubeLiveWebView(
-            url = r.url,
-            onPlaying = onPlaying,
-            onBuffering = onBuffering,
-            onError = onError,
-            modifier = modifier
-        )
-        ResolvedYouTube.Unavailable -> Unit
+        is ResolvedYouTube.WatchPage,
+        ResolvedYouTube.Unavailable -> {
+            LaunchedEffect(url, r) {
+                onError("Bu kanalda reklamsız canlı HLS akışı şu an aktif değil")
+            }
+        }
     }
 }
 

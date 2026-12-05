@@ -21,7 +21,7 @@ object DefaultChannels {
             number = 1,
             name = "TRT 1",
             category = "Ulusal",
-            logoUrl = "$LOGO_CDN/trt-1-tr.png",
+            logoUrl = "$LOGO_CDN/trt-1-hd-tr.png",
             epgId = "TRT1.tr",
             sources = listOf(
                 StreamSource("https://tv-trt1.medya.trt.com.tr/master.m3u8", StreamType.HLS, "TRT 1440p HLS"),
@@ -60,12 +60,11 @@ object DefaultChannels {
             number = 4,
             name = "Show TV",
             category = "Ulusal",
-            logoUrl = "$LOGO_CDN/show-tv-tr.png",
+            logoUrl = "$LOGO_CDN/show-tr.png",
             epgId = "ShowTV.tr",
             sources = listOf(
                 StreamSource("https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/showtv/showtv_1080p.m3u8", StreamType.HLS, "1080p HLS"),
-                StreamSource("https://ciner-live.daioncdn.net/showtv/showtv.m3u8", StreamType.HLS, "HLS Yedek"),
-                StreamSource("https://www.youtube.com/@showtv/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
+                StreamSource("https://www.youtube.com/@showtv/live", StreamType.YOUTUBE_LIVE, "YouTube HLS Yedek")
             ),
             isFavorite = true
         ),
@@ -199,8 +198,7 @@ object DefaultChannels {
             epgId = "HaberturkTV.tr",
             sources = listOf(
                 StreamSource("https://tv.ensonhaber.com/haberturk/haberturk.m3u8", StreamType.HLS, "720p HLS"),
-                StreamSource("https://ciner-live.daioncdn.net/haberturktv/haberturktv.m3u8", StreamType.HLS, "HLS Yedek"),
-                StreamSource("https://www.youtube.com/@HaberturkTV/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
+                StreamSource("https://www.youtube.com/@HaberturkTV/live", StreamType.YOUTUBE_LIVE, "YouTube HLS Yedek")
             )
         ),
         Channel(
@@ -268,7 +266,7 @@ object DefaultChannels {
             number = 21,
             name = "24 TV",
             category = "Haber",
-            logoUrl = "$LOGO_CDN/24-tv-tr.png",
+            logoUrl = "$LOGO_CDN/24-tr.png",
             epgId = "24TV.tr",
             sources = listOf(
                 StreamSource("https://turkmedya-live.ercdn.net/tv24/tv24.m3u8", StreamType.HLS, "720p HLS")
@@ -282,8 +280,7 @@ object DefaultChannels {
             logoUrl = "$LOGO_CDN/bloomberg-ht-tr.png",
             epgId = "BloombergHT.tr",
             sources = listOf(
-                StreamSource("https://ciner-live.daioncdn.net/bloomberght/bloomberght.m3u8", StreamType.HLS, "720p HLS"),
-                StreamSource("https://www.youtube.com/@BloombergHT/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
+                StreamSource("https://www.youtube.com/@BloombergHT/live", StreamType.YOUTUBE_LIVE, "YouTube HLS")
             )
         ),
         Channel(

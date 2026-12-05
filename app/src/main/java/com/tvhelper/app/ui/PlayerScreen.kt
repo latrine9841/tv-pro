@@ -58,6 +58,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.material.icons.filled.Close
 import com.tvhelper.app.model.Channel
 import com.tvhelper.app.model.ChannelEpgInfo
 import com.tvhelper.app.player.DualEnginePlayer
@@ -80,6 +83,7 @@ fun PlayerScreen(
     onToggleFavorite: (Channel) -> Unit,
     onCycleSource: () -> Unit,
     onCycleAspectRatio: () -> Unit,
+    onDismissQuickControls: () -> Unit = {},
     onOpenDashboard: () -> Unit
 ) {
     val channel = state.currentChannel
@@ -184,6 +188,110 @@ fun PlayerScreen(
                 onCycleAspectRatio = onCycleAspectRatio,
                 onOpenDashboard = onOpenDashboard
             )
+        }
+        // 6. Instant Quick Controls Dialog (opened with RIGHT button from ANY channel!)
+        if (state.showQuickControls && channel != null) {
+            QuickControlsDialog(
+                channel = channel,
+                activeSourceIndex = state.activeSourceIndex,
+                aspectRatioLabel = state.aspectRatioMode.label,
+                onCycleSource = onCycleSource,
+                onCycleAspectRatio = onCycleAspectRatio,
+                onToggleFavorite = { onToggleFavorite(channel) },
+                onOpenDashboard = {
+                    onDismissQuickControls()
+                    onOpenDashboard()
+                },
+                onDismiss = onDismissQuickControls
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuickControlsDialog(
+    channel: Channel,
+    activeSourceIndex: Int,
+    aspectRatioLabel: String,
+    onCycleSource: () -> Unit,
+    onCycleAspectRatio: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onOpenDashboard: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val firstFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        try {
+            firstFocus.requestFocus()
+        } catch (_: Exception) {
+        }
+    }
+    val sourceCount = channel.sources.size.coerceAtLeast(1)
+    val currentSourceLabel = channel.sources.getOrNull(activeSourceIndex)?.label ?: "Ana Yayın"
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0x99040710)),
+            contentAlignment = Alignment.CenterEnd
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(end = 44.dp)
+                    .width(340.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(TvColors.Surface)
+                    .border(1.5.dp, TvColors.AccentCyan.copy(alpha = 0.7f), RoundedCornerShape(20.dp))
+                    .padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "${channel.number}. ${channel.name}",
+                    color = Color.White,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "Aktif Kaynak: $currentSourceLabel (${activeSourceIndex + 1}/$sourceCount)",
+                    color = TvColors.AccentCyan,
+                    fontSize = 12.sp
+                )
+                Spacer(Modifier.height(4.dp))
+                FocusablePillButton(
+                    text = "Kaynak Değiştir (${activeSourceIndex + 1}/$sourceCount)",
+                    icon = Icons.Default.SwapHoriz,
+                    onClick = onCycleSource,
+                    modifier = Modifier.fillMaxWidth().focusRequester(firstFocus)
+                )
+                FocusablePillButton(
+                    text = "Ekran Oranı: $aspectRatioLabel",
+                    icon = Icons.Default.AspectRatio,
+                    onClick = onCycleAspectRatio,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                FocusablePillButton(
+                    text = if (channel.isFavorite) "Favorilerden Çıkar" else "Favorilere Ekle",
+                    icon = Icons.Filled.Star,
+                    onClick = onToggleFavorite,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                FocusablePillButton(
+                    text = "Ana Ekran (Launcher)",
+                    icon = Icons.Default.Home,
+                    onClick = onOpenDashboard,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                FocusablePillButton(
+                    text = "Kapat",
+                    icon = Icons.Default.Close,
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
     }
 }
@@ -320,7 +428,7 @@ private fun BottomChannelInfoBar(
                     }
                 } else {
                     Text(
-                        text = "▲▼ Kanal Değiştir   •   OK / SOL Kanal Rehberi   •   GERİ Ana Ekran",
+                        text = "▲▼ Kanal   •   OK Rehber   •   SAĞ Kaynak/Oran   •   GERİ Ana Ekran",
                         color = TvColors.TextSecondary,
                         fontSize = 13.sp
                     )
@@ -338,6 +446,7 @@ private fun ChannelGuideDrawer(
     onToggleFavorite: (Channel) -> Unit,
     onCycleSource: () -> Unit,
     onCycleAspectRatio: () -> Unit,
+    onDismissQuickControls: () -> Unit = {},
     onOpenDashboard: () -> Unit
 ) {
     val activeItemFocus = remember { FocusRequester() }
