@@ -1,5 +1,7 @@
 package com.tvhelper.app.ui
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -33,6 +35,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -54,6 +57,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -125,6 +129,8 @@ fun PlayerScreen(
 
         // 3. Error Overlay (when all sources + auto-heal fail)
         if (state.playerStatus == PlayerStatus.ERROR && !state.showChannelDrawer) {
+            val ctx = LocalContext.current
+            val ytSource = channel?.sources?.firstOrNull { it.url.contains("youtube.com") }
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)
@@ -148,7 +154,18 @@ fun PlayerScreen(
                     )
                     Spacer(Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        FocusablePillButton("Kaynak Değiştir / Dene", Icons.Default.Refresh, onClick = onCycleSource)
+                        FocusablePillButton("Kaynak Değiştir", Icons.Default.Refresh, onClick = onCycleSource)
+                        if (ytSource != null) {
+                            FocusablePillButton("YouTube'da Aç", Icons.Default.PlayArrow, onClick = {
+                                try {
+                                    ctx.startActivity(
+                                        Intent(Intent.ACTION_VIEW, Uri.parse(ytSource.url))
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                } catch (_: Exception) {
+                                }
+                            })
+                        }
                         FocusablePillButton("Ana Ekran", Icons.Default.Home, onClick = onOpenDashboard)
                     }
                 }
@@ -279,6 +296,25 @@ private fun QuickControlsDialog(
                     onClick = onToggleFavorite,
                     modifier = Modifier.fillMaxWidth()
                 )
+                val ctx = LocalContext.current
+                val ytSource = channel.sources.firstOrNull { it.url.contains("youtube.com") }
+                if (ytSource != null) {
+                    FocusablePillButton(
+                        text = "YouTube Uygulamasında Aç",
+                        icon = Icons.Default.PlayArrow,
+                        onClick = {
+                            onDismiss()
+                            try {
+                                ctx.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(ytSource.url))
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            } catch (_: Exception) {
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 FocusablePillButton(
                     text = "Ana Ekran (Launcher)",
                     icon = Icons.Default.Home,

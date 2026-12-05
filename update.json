@@ -1,6 +1,6 @@
 {
-  "versionCode": 8,
-  "versionName": "2.3.1",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.3.1/TV-PRO.apk",
-  "releaseNotes": "• TLC, DMAX, TV 8.5, 360, 24 TV (doğrulanmış resmi HLS) ile Beyaz TV, Bloomberg HT, TV100, Ülke TV eklendi (toplam 41 kanal)"
+  "versionCode": 9,
+  "versionName": "2.3.2",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.3.2/TV-PRO.apk",
+  "releaseNotes": "• Ana menüde arka planda devam eden hayalet yayın sesi kesin olarak düzeltildi\n• R8 ProGuard kuralları güncellendi: güncelleme sonrası Uygulamalarım düzeni artık asla sıfırlanmaz\n• CNN Türk vb. sadece YouTube'da olan kanallar için tek tıkla 'YouTube Uygulamasında Aç' eklendi"
 }
