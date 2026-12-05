@@ -1,6 +1,6 @@
 {
-  "versionCode": 22,
-  "versionName": "2.5.6",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.5.6/TV-PRO.apk",
-  "releaseNotes": "• YouTube profil seçme ekranı tamamen kaldırıldı: yayınlar önce InnerTube HLS ile doğrudan ExoPlayer'da açılır, gerekirse profil ekranı çıkarmayan standart embed oynatıcıya geçer\n• ATV ve canlı HLS kanallarında donma düzeltildi: dengeli tampon (1.2sn/2.5sn), 8sn takılma koruyucusu (otomatik yedek geçişi) ve yedek kaynak ön-ısıtma eklendi"
+  "versionCode": 23,
+  "versionName": "2.5.7",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.5.7/TV-PRO.apk",
+  "releaseNotes": "• YouTube Error 153 düzeltildi: IFrame API + Referer/Origin doğrulaması ile tüm YouTube canlı yayınları sorunsuz açılır"
 }
