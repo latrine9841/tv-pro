@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Home
@@ -55,6 +56,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.tvhelper.app.BuildConfig
 import com.tvhelper.app.HomeAccessibilityService
 import com.tvhelper.app.ui.theme.LauncherThemes
@@ -80,6 +83,7 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     var showYouTubeLogin by remember { mutableStateOf(false) }
+    var showHomeInfoDialog by remember { mutableStateOf(false) }
     var sessionTick by remember { mutableStateOf(0) }
 
     Column(
@@ -247,7 +251,9 @@ fun SettingsScreen(
                                 text = "Varsayılan Ana Ekran",
                                 icon = Icons.Default.Home,
                                 onClick = {
-                                    openHomeSettingsSafely(context, onShowToast)
+                                    if (!openHomeSettingsDirectly(context)) {
+                                        showHomeInfoDialog = true
+                                    }
                                 }
                             )
                             FocusablePillButton(
@@ -360,6 +366,58 @@ fun SettingsScreen(
         }
     }
 
+    if (showHomeInfoDialog) {
+        Dialog(
+            onDismissRequest = { showHomeInfoDialog = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xB8040710)),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    modifier = Modifier
+                        .width(500.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(TvColors.Surface)
+                        .border(1.5.dp, TvColors.AccentCyan, RoundedCornerShape(20.dp))
+                        .padding(24.dp)
+                ) {
+                    Text(
+                        text = "Varsayılan Ana Ekran (Android TV 10)",
+                        color = TvColors.AccentCyan,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = "Bu TV kutusunda Android TV 10 'Varsayılan Ana Ekran' menüsünü gizler. Home tuşunun TV PRO'yu açması için:\n\n1) 'Home Erişilebilirlik' izninin AKTİF olması yeterlidir.\n2) Eğer buna rağmen açılmıyorsa kutuda Geliştirici Seçenekleri → Ağ Hata Ayıklama üzerinden varsayılan yapılabilir.",
+                        color = Color.White,
+                        fontSize = 13.sp
+                    )
+                    Spacer(Modifier.height(18.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        FocusablePillButton(
+                            text = "Erişilebilirliği Aç",
+                            icon = Icons.Default.AccessibilityNew,
+                            onClick = {
+                                showHomeInfoDialog = false
+                                openAccessibilitySettingsSafely(context, onShowToast)
+                            }
+                        )
+                        FocusablePillButton(
+                            text = "Kapat",
+                            icon = Icons.Default.Close,
+                            onClick = { showHomeInfoDialog = false }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     if (showYouTubeLogin) {
         YouTubeLoginDialog(
             onSessionDetected = {
@@ -428,19 +486,15 @@ private fun openAccessibilitySettingsSafely(context: Context, onShowToast: (Stri
     openTvSettingsRoot(context, onShowToast, "Cihaz Tercihleri → Erişilebilirlik → TV PRO'yu açın")
 }
 
-private fun openHomeSettingsSafely(context: Context, onShowToast: (String) -> Unit) {
+private fun openHomeSettingsDirectly(context: Context): Boolean {
     val candidates = listOf(
         Intent(Settings.ACTION_HOME_SETTINGS),
         Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
     )
     for (intent in candidates) {
-        if (launchSafely(context, intent)) return
+        if (launchSafely(context, intent)) return true
     }
-    openTvSettingsRoot(
-        context,
-        onShowToast,
-        "Bu TV'de Varsayılan Ana Ekran menüsü yok; Cihaz Tercihleri → Erişilebilirlik'ten TV PRO'yu açın"
-    )
+    return false
 }
 
 @Composable
