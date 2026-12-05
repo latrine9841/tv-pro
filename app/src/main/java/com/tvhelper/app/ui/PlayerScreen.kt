@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Tune
 import com.tvhelper.app.BuildConfig
 import androidx.compose.material.icons.outlined.StarBorder
@@ -98,6 +99,8 @@ fun PlayerScreen(
     onCycleVideoQuality: () -> Unit,
     onCyclePictureMode: () -> Unit,
     onCycleAspectRatio: () -> Unit,
+    onYoutubeInteractiveNeeded: (Boolean) -> Unit = {},
+    onToggleYoutubeInteractive: () -> Unit = {},
     onPrevChannel: () -> Unit = {},
     onNextChannel: () -> Unit = {},
     onOpenChannelDrawer: () -> Unit = {},
@@ -124,13 +127,35 @@ fun PlayerScreen(
                 aspectRatioMode = state.aspectRatioMode,
                 videoQualityMode = state.settings.videoQualityMode,
                 pictureMode = PictureMode.fromId(state.settings.pictureMode),
+                youtubeInteractiveMode = state.youtubeInteractiveMode,
                 onAutoFailover = onAutoFailover,
                 onAllSourcesFailed = onAllSourcesFailed,
                 onStatusChanged = onStatusChanged,
                 onVideoResolutionChanged = onVideoResolutionChanged,
                 onAvailableQualitiesChanged = onAvailableQualitiesChanged,
+                onYoutubeInteractiveNeeded = onYoutubeInteractiveNeeded,
                 modifier = Modifier.fillMaxSize()
             )
+        }
+
+        // 1b. YouTube Profile / Interaction Banner
+        if (state.youtubeInteractiveMode) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 18.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(TvColors.Glass)
+                    .border(1.5.dp, TvColors.AccentCyan, RoundedCornerShape(999.dp))
+                    .padding(horizontal = 22.dp, vertical = 10.dp)
+            ) {
+                Text(
+                    text = "YouTube Kumanda Modu — OK ve Yön tuşlarıyla profili seçin (Çıkmak için GERİ basın)",
+                    color = TvColors.AccentCyan,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
 
         // 2. Number-pad zap HUD (Top-Right)
@@ -269,6 +294,7 @@ fun PlayerScreen(
                 onCycleVideoQuality = onCycleVideoQuality,
                 onCyclePictureMode = onCyclePictureMode,
                 onCycleAspectRatio = onCycleAspectRatio,
+                onToggleYoutubeInteractive = onToggleYoutubeInteractive,
                 onToggleFavorite = { onToggleFavorite(channel) },
                 onOpenDashboard = {
                     onDismissQuickControls()
@@ -291,6 +317,7 @@ private fun QuickControlsDialog(
     onCycleVideoQuality: () -> Unit,
     onCyclePictureMode: () -> Unit,
     onCycleAspectRatio: () -> Unit,
+    onToggleYoutubeInteractive: () -> Unit,
     onToggleFavorite: () -> Unit,
     onOpenDashboard: () -> Unit,
     onDismiss: () -> Unit
@@ -370,6 +397,12 @@ private fun QuickControlsDialog(
                 val ctx = LocalContext.current
                 val ytSource = channel.sources.firstOrNull { it.url.contains("youtube.com") }
                 if (ytSource != null) {
+                    FocusablePillButton(
+                        text = "YouTube Kumanda Modu (Profil Seç)",
+                        icon = Icons.Default.TouchApp,
+                        onClick = onToggleYoutubeInteractive,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     FocusablePillButton(
                         text = "YouTube Uygulamasında Aç",
                         icon = Icons.Default.PlayArrow,

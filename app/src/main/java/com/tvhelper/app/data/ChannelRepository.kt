@@ -92,11 +92,18 @@ class ChannelRepository(private val context: Context) {
             )
                 .filter { it !in existingIds }
                 .mapNotNull { DefaultChannels.byId[it] }
+            // Also fix Kral Pop broken daioncdn URL
+            val updatedKral = updated.map { ch ->
+                if (ch.id == "kralpop" && ch.sources.firstOrNull()?.url?.contains("daioncdn.net") == true) {
+                    migrated = true
+                    ch.copy(sources = DefaultChannels.byId["kralpop"]!!.sources)
+                } else ch
+            }
             val finalChannels = if (newChannels.isNotEmpty()) {
                 migrated = true
-                updated + newChannels
+                updatedKral + newChannels
             } else {
-                updated
+                updatedKral
             }
             if (migrated) saveChannels(finalChannels)
             finalChannels
@@ -118,11 +125,24 @@ class ChannelRepository(private val context: Context) {
             saveSettings(def)
             return def
         }
-        return try {
+        val loaded = try {
             json.decodeFromString<AppSettings>(settingsFile.readText())
         } catch (_: Exception) {
             AppSettings()
         }
+        // Clear stale auto-failover YouTube selections once (v2.5.2) so CNN Turk, ATV, Show TV, A Spor use fixed fast HLS
+        if (loaded.streamMigrationVersion < 2) {
+            val cleanedPrefs = loaded.preferredSourceByChannel.filterKeys {
+                it !in setOf("cnnturk", "atv", "showtv", "nowtv", "aspor", "kralpop")
+            }
+            val migrated = loaded.copy(
+                preferredSourceByChannel = cleanedPrefs,
+                streamMigrationVersion = 2
+            )
+            saveSettings(migrated)
+            return migrated
+        }
+        return loaded
     }
 
     fun saveSettings(settings: AppSettings) {

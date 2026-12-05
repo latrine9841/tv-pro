@@ -3,7 +3,9 @@ package com.tvhelper.app.ui
 import android.annotation.SuppressLint
 import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
+import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
@@ -35,19 +37,54 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.tvhelper.app.model.AppSettings
 import com.tvhelper.app.ui.theme.TvColors
 
 object YouTubeSessionHelper {
+    private val COOKIE_DOMAINS = listOf(
+        "https://www.youtube.com",
+        "https://youtube.com",
+        "https://m.youtube.com",
+        "https://accounts.google.com"
+    )
+    private val AUTH_COOKIE_KEYS = listOf(
+        "SAPISID=",
+        "SID=",
+        "SSID=",
+        "HSID=",
+        "__Secure-1PSID=",
+        "__Secure-3PSID=",
+        "__Secure-1PAPISID=",
+        "__Secure-3PAPISID=",
+        "LOGIN_INFO="
+    )
+
     /**
-     * Strictly local check: only checks whether standard Google/YouTube auth cookie names
-     * exist in this device's WebView CookieManager. Never reads, logs, or transmits values.
+     * Strictly local check: verifies if Google/YouTube auth cookies exist in the
+     * device's WebView CookieManager or if QR TV OAuth sign-in was confirmed locally.
+     * Never reads, logs, or transmits any credential values.
      */
-    fun isSignedIn(): Boolean {
+    fun isSignedIn(settings: AppSettings): Boolean {
+        if (settings.youtubeSignedInFlag) return true
+        return hasAuthCookies()
+    }
+
+    fun hasAuthCookies(): Boolean {
         return try {
-            val cookies = CookieManager.getInstance().getCookie("https://www.youtube.com").orEmpty()
-            cookies.contains("SAPISID=") || cookies.contains("SID=") || cookies.contains("LOGIN_INFO=")
+            val cm = CookieManager.getInstance()
+            COOKIE_DOMAINS.any { domain ->
+                val raw = cm.getCookie(domain).orEmpty()
+                AUTH_COOKIE_KEYS.any { key -> raw.contains(key) }
+            }
         } catch (_: Exception) {
             false
+        }
+    }
+
+    fun flushCookies() {
+        try {
+            CookieManager.getInstance().flush()
+        } catch (_: Exception) {
         }
     }
 
@@ -56,6 +93,7 @@ object YouTubeSessionHelper {
             val cm = CookieManager.getInstance()
             cm.removeAllCookies(null)
             cm.flush()
+            WebStorage.getInstance().deleteAllData()
         } catch (_: Exception) {
         }
     }
@@ -71,18 +109,24 @@ private const val YT_TV_QR_LOGIN_URL = "https://www.youtube.com/tv#/signin"
 private const val YT_CLASSIC_LOGIN_URL =
     "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F"
 
-/**
- * Opens YouTube's official TV QR sign-in (with fallback to classic Google sign-in)
- * strictly inside the local TV WebView. TV PRO never reads, logs, stores, or transmits
- * any credentials or cookies.
- */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun YouTubeLoginDialog(onDismiss: () -> Unit) {
+fun YouTubeLoginDialog(
+    onSessionDetected: () -> Unit,
+    onDismiss: () -> Unit
+) {
     var useQrMode by remember { mutableStateOf(true) }
 
+    val finishAndFlush = {
+        YouTubeSessionHelper.flushCookies()
+        if (YouTubeSessionHelper.hasAuthCookies()) {
+            onSessionDetected()
+        }
+        onDismiss()
+    }
+
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = finishAndFlush,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Column(
@@ -107,7 +151,7 @@ fun YouTubeLoginDialog(onDismiss: () -> Unit) {
                     )
                     Text(
                         text = if (useQrMode) {
-                            "Aşağıdaki ekrandan Giriş Yap → QR kodu telefonla okut. Şifren TV'den dışarı asla çıkmaz."
+                            "QR kodu telefonla okut, ardından profilini seçip Tamam'a bas. Şifren TV'den asla çıkmaz."
                         } else {
                             "Google hesabınla giriş yapıp Tamam'a bas. TV PRO hiçbir verini okumaz."
                         },
@@ -121,7 +165,7 @@ fun YouTubeLoginDialog(onDismiss: () -> Unit) {
                         icon = if (useQrMode) Icons.Default.Keyboard else Icons.Default.QrCode2,
                         onClick = { useQrMode = !useQrMode }
                     )
-                    FocusablePillButton("Tamam / Kapat", Icons.Default.Check, onClick = onDismiss)
+                    FocusablePillButton("Tamam / Kapat", Icons.Default.Check, onClick = finishAndFlush)
                 }
             }
 
@@ -142,8 +186,54 @@ fun YouTubeLoginDialog(onDismiss: () -> Unit) {
                             useWideViewPort = true
                             userAgentString = if (useQrMode) TV_USER_AGENT else MOBILE_USER_AGENT
                         }
+                        addJavascriptInterface(
+                            object {
+                                @JavascriptInterface
+                                fun onSignedIn() {
+                                    post {
+                                        YouTubeSessionHelper.flushCookies()
+                                        onSessionDetected()
+                                    }
+                                }
+                            },
+                            "TvProAuthBridge"
+                        )
                         webChromeClient = WebChromeClient()
-                        webViewClient = WebViewClient()
+                        webViewClient = object : WebViewClient() {
+                            override fun onPageFinished(view: WebView?, url: String?) {
+                                super.onPageFinished(view, url)
+                                YouTubeSessionHelper.flushCookies()
+                                val u = url.orEmpty()
+                                if (YouTubeSessionHelper.hasAuthCookies() ||
+                                    (u.contains("youtube.com") && !u.contains("/signin"))
+                                ) {
+                                    // Poll YouTube TV SPA hash/localStorage for signed-in state
+                                    view?.evaluateJavascript(
+                                        """
+                                        (function(){
+                                          if (window._tvproAuthCheck) clearInterval(window._tvproAuthCheck);
+                                          window._tvproAuthCheck = setInterval(function(){
+                                            try {
+                                              var h = location.hash || '';
+                                              var hasKeys = false;
+                                              for (var i = 0; i < localStorage.length; i++) {
+                                                var k = localStorage.key(i) || '';
+                                                if (k.indexOf('yt') !== -1 || k.indexOf('auth') !== -1 || k.indexOf('ACCOUNT') !== -1) {
+                                                  if ((localStorage.getItem(k) || '').length > 40) hasKeys = true;
+                                                }
+                                              }
+                                              if ((h && h.indexOf('signin') === -1 && h !== '#/') || hasKeys) {
+                                                if (window.TvProAuthBridge) window.TvProAuthBridge.onSignedIn();
+                                              }
+                                            } catch(_) {}
+                                          }, 1000);
+                                        })();
+                                        """.trimIndent(),
+                                        null
+                                    )
+                                }
+                            }
+                        }
                         tag = useQrMode
                         loadUrl(if (useQrMode) YT_TV_QR_LOGIN_URL else YT_CLASSIC_LOGIN_URL)
                     }

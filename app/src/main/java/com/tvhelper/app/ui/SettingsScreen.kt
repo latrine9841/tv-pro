@@ -1,5 +1,7 @@
 package com.tvhelper.app.ui
 
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -73,10 +75,12 @@ fun SettingsScreen(
     onRefreshEpg: () -> Unit,
     onSyncOpenTr: () -> Unit,
     onResetDefaults: () -> Unit,
+    onYoutubeSessionChanged: (Boolean) -> Unit,
     onShowToast: (String) -> Unit
 ) {
     val context = LocalContext.current
     var showYouTubeLogin by remember { mutableStateOf(false) }
+    var sessionTick by remember { mutableStateOf(0) }
 
     Column(
         modifier = Modifier
@@ -236,27 +240,27 @@ fun SettingsScreen(
                                 text = if (accessibilityActive) "Home Erişilebilirlik: AKTİF ✓" else "Home Tuşu İznini Aç (KAPALI)",
                                 icon = Icons.Default.AccessibilityNew,
                                 onClick = {
-                                    try {
-                                        context.startActivity(
-                                            Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                        )
-                                    } catch (_: Exception) {
-                                    }
+                                    openAccessibilitySettingsSafely(context, onShowToast)
                                 }
                             )
                             FocusablePillButton(
-                                text = "TV PRO İzin / Pil Ayarı",
+                                text = "Varsayılan Ana Ekran",
                                 icon = Icons.Default.Home,
                                 onClick = {
-                                    try {
-                                        context.startActivity(
-                                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                                data = Uri.parse("package:${context.packageName}")
-                                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                            }
-                                        )
-                                    } catch (_: Exception) {
-                                    }
+                                    openHomeSettingsSafely(context, onShowToast)
+                                }
+                            )
+                            FocusablePillButton(
+                                text = "Uygulama İzni / Pil",
+                                icon = Icons.Default.Home,
+                                onClick = {
+                                    launchSafely(
+                                        context,
+                                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                            data = Uri.parse("package:${context.packageName}")
+                                        },
+                                        onShowToast
+                                    )
                                 }
                             )
                         }
@@ -311,8 +315,8 @@ fun SettingsScreen(
                 }
 
                 item {
-                    var ytSignedIn by remember(showYouTubeLogin) {
-                        mutableStateOf(YouTubeSessionHelper.isSignedIn())
+                    var ytSignedIn by remember(showYouTubeLogin, sessionTick, state.settings.youtubeSignedInFlag) {
+                        mutableStateOf(YouTubeSessionHelper.isSignedIn(state.settings))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         FocusablePillButton(
@@ -325,7 +329,9 @@ fun SettingsScreen(
                             icon = Icons.Default.Logout,
                             onClick = {
                                 YouTubeSessionHelper.clearAllSessionCookies()
+                                onYoutubeSessionChanged(false)
                                 ytSignedIn = false
+                                sessionTick++
                                 onShowToast("YouTube oturumu ve çerezler tamamen temizlendi")
                             }
                         )
@@ -356,11 +362,71 @@ fun SettingsScreen(
     }
 
     if (showYouTubeLogin) {
-        YouTubeLoginDialog(onDismiss = {
-            showYouTubeLogin = false
-            onShowToast("YouTube oturumu kaydedildi")
-        })
+        YouTubeLoginDialog(
+            onSessionDetected = {
+                onYoutubeSessionChanged(true)
+                sessionTick++
+            },
+            onDismiss = {
+                showYouTubeLogin = false
+                sessionTick++
+                onShowToast(
+                    if (YouTubeSessionHelper.isSignedIn(state.settings)) "YouTube oturumu aktif ✓"
+                    else "YouTube penceresi kapatıldı"
+                )
+            }
+        )
     }
+}
+
+private fun launchSafely(context: Context, intent: Intent, onShowToast: (String) -> Unit): Boolean {
+    return try {
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (intent.resolveActivity(context.packageManager) != null) {
+            context.startActivity(intent)
+            true
+        } else {
+            false
+        }
+    } catch (_: Exception) {
+        false
+    }
+}
+
+/**
+ * Android TV 10 boxes (like KM1) omit ACTION_ACCESSIBILITY_SETTINGS from com.android.tv.settings
+ * and show "No application can handle this action". This probes safe fallbacks first.
+ */
+private fun openAccessibilitySettingsSafely(context: Context, onShowToast: (String) -> Unit) {
+    val candidates = listOf(
+        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
+        Intent().setComponent(ComponentName("com.android.tv.settings", "com.android.tv.settings.system.AccessibilityActivity")),
+        Intent().setComponent(ComponentName("com.android.tv.settings", "com.android.tv.settings.device.DevicePrefActivity"))
+    )
+    for (intent in candidates) {
+        if (launchSafely(context, intent, onShowToast)) return
+    }
+    if (launchSafely(context, Intent(Settings.ACTION_SETTINGS), onShowToast)) {
+        onShowToast("Cihaz Tercihleri → Erişilebilirlik → TV PRO'yu açın")
+    } else {
+        onShowToast("TV Ayarları → Cihaz Tercihleri → Erişilebilirlik'ten açın")
+    }
+}
+
+private fun openHomeSettingsSafely(context: Context, onShowToast: (String) -> Unit) {
+    val candidates = listOf(
+        Intent(Settings.ACTION_HOME_SETTINGS),
+        Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),
+        Intent.createChooser(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+            "Varsayılan Ana Ekran (Launcher) Seç"
+        ),
+        Intent(Settings.ACTION_SETTINGS)
+    )
+    for (intent in candidates) {
+        if (launchSafely(context, intent, onShowToast)) return
+    }
+    onShowToast("Ayarlar açılamadı")
 }
 
 @Composable
