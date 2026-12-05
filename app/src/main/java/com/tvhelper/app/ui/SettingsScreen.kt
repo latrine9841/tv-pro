@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -90,40 +92,61 @@ fun SettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(TvColors.Background)
-            .padding(horizontal = 44.dp, vertical = 24.dp)
+            .padding(
+                horizontal = if (BuildConfig.IS_MOBILE) 16.dp else 44.dp,
+                vertical = if (BuildConfig.IS_MOBILE) 16.dp else 24.dp
+            )
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                FocusablePillButton("Geri", Icons.AutoMirrored.Filled.ArrowBack, onClick = onBack)
-                Spacer(Modifier.width(18.dp))
+        if (BuildConfig.IS_MOBILE) {
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FocusablePillButton("Geri", Icons.AutoMirrored.Filled.ArrowBack, onClick = onBack)
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = "TV PRO — Ayarlar",
+                        color = Color.White,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
                 Text(
-                    text = "TV PRO — Ayarlar",
-                    color = Color.White,
-                    fontSize = 23.sp,
-                    fontWeight = FontWeight.Bold
+                    text = "TV PRO v${BuildConfig.VERSION_NAME}  •  Geliştirici: Efe",
+                    color = TvColors.TextSecondary,
+                    fontSize = 12.sp
                 )
             }
-            Text(
-                text = "TV PRO v${BuildConfig.VERSION_NAME}  •  Geliştirici: Efe",
-                color = TvColors.TextSecondary,
-                fontSize = 13.sp
-            )
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FocusablePillButton("Geri", Icons.AutoMirrored.Filled.ArrowBack, onClick = onBack)
+                    Spacer(Modifier.width(18.dp))
+                    Text(
+                        text = "TV PRO — Ayarlar",
+                        color = Color.White,
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Text(
+                    text = "TV PRO v${BuildConfig.VERSION_NAME}  •  Geliştirici: Efe",
+                    color = TvColors.TextSecondary,
+                    fontSize = 13.sp
+                )
+            }
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(if (BuildConfig.IS_MOBILE) 14.dp else 20.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(26.dp)
-        ) {
-            // Left: QR Code & Wi-Fi Panel card (ONLY shown here, never on main Launcher!)
+        val qrPanelCard: @Composable (Modifier) -> Unit = { mod ->
             Column(
-                modifier = Modifier
-                    .width(320.dp)
+                modifier = mod
                     .clip(RoundedCornerShape(20.dp))
                     .background(TvColors.Surface)
                     .border(1.dp, TvColors.AccentCyan.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
@@ -173,8 +196,18 @@ fun SettingsScreen(
                     )
                 }
             }
+        }
 
-            // Right: Scrollable settings list
+        Row(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(if (BuildConfig.IS_MOBILE) 0.dp else 26.dp)
+        ) {
+            if (!BuildConfig.IS_MOBILE) {
+                // Left: QR Code & Wi-Fi Panel card (ONLY side-by-side on TV!)
+                qrPanelCard(Modifier.width(320.dp))
+            }
+
+            // Right (or full-width on Mobile): Scrollable settings list
             LazyColumn(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -300,7 +333,10 @@ fun SettingsScreen(
                 }
 
                 item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = if (BuildConfig.IS_MOBILE) Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()) else Modifier,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         FocusablePillButton(
                             text = if (state.isCheckingUpdate) "Kontrol Ediliyor..." else "Güncelleme Kontrol Et",
                             icon = Icons.Default.SystemUpdate,
@@ -323,7 +359,10 @@ fun SettingsScreen(
                     var ytSignedIn by remember(showYouTubeLogin, sessionTick, state.settings.youtubeSignedInFlag) {
                         mutableStateOf(YouTubeSessionHelper.isSignedIn(state.settings))
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = if (BuildConfig.IS_MOBILE) Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()) else Modifier,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         FocusablePillButton(
                             text = if (ytSignedIn) "YouTube Oturumu: AÇIK ✓" else "YouTube Premium Giriş (KAPALI)",
                             icon = Icons.Default.AccountCircle,
@@ -344,7 +383,10 @@ fun SettingsScreen(
                 }
 
                 item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = if (BuildConfig.IS_MOBILE) Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()) else Modifier,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         FocusablePillButton(
                             text = "Gizlenenleri Geri Göster",
                             icon = Icons.Default.Visibility,
@@ -360,6 +402,13 @@ fun SettingsScreen(
                             icon = Icons.Default.RestartAlt,
                             onClick = onResetDefaults
                         )
+                    }
+                }
+
+                if (BuildConfig.IS_MOBILE) {
+                    item {
+                        Spacer(Modifier.height(6.dp))
+                        qrPanelCard(Modifier.fillMaxWidth())
                     }
                 }
             }
@@ -379,7 +428,7 @@ fun SettingsScreen(
             ) {
                 Column(
                     modifier = Modifier
-                        .width(500.dp)
+                        .let { if (BuildConfig.IS_MOBILE) it.fillMaxWidth(0.92f) else it.width(500.dp) }
                         .clip(RoundedCornerShape(20.dp))
                         .background(TvColors.Surface)
                         .border(1.5.dp, TvColors.AccentCyan, RoundedCornerShape(20.dp))

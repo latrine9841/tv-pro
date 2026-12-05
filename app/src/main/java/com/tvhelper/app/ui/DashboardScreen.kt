@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -122,58 +124,120 @@ fun DashboardScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 44.dp, vertical = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(28.dp)
+            contentPadding = if (BuildConfig.IS_MOBILE) {
+                PaddingValues(horizontal = 16.dp, vertical = 18.dp)
+            } else {
+                PaddingValues(horizontal = 44.dp, vertical = 28.dp)
+            },
+            verticalArrangement = Arrangement.spacedBy(if (BuildConfig.IS_MOBILE) 20.dp else 28.dp)
         ) {
             // Minimal Projectivy / Apple TV Top Bar (NO IP address!)
             item(key = "header") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "TV",
-                            color = Color.White,
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 1.sp
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(TvColors.LiveRed)
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                if (BuildConfig.IS_MOBILE) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "TV",
+                                    color = Color.White,
+                                    fontSize = 24.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 1.sp
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(TvColors.LiveRed)
+                                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = "PRO",
+                                        color = Color.White,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                            }
                             Text(
-                                text = "PRO",
-                                color = Color.White,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.ExtraBold
+                                text = clockText,
+                                color = Color.White.copy(alpha = 0.92f),
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Light
                             )
                         }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            FocusablePillButton("Canlı TV", Icons.Default.LiveTv, onClick = onReturnToPlayer)
+                            FocusablePillButton(
+                                text = if (editMode) "Düzenle: AÇIK" else "Düzenle",
+                                icon = Icons.Default.Edit,
+                                onClick = { editMode = !editMode }
+                            )
+                            FocusablePillButton("Ayarlar", Icons.Default.Settings, onClick = onOpenSettings)
+                        }
                     }
-
+                } else {
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        FocusablePillButton("Canlı TV", Icons.Default.LiveTv, onClick = onReturnToPlayer)
-                        FocusablePillButton(
-                            text = if (editMode) "Düzenle: AÇIK" else "Düzenle",
-                            icon = Icons.Default.Edit,
-                            onClick = { editMode = !editMode }
-                        )
-                        FocusablePillButton("Ayarlar", Icons.Default.Settings, onClick = onOpenSettings)
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = clockText,
-                            color = Color.White.copy(alpha = 0.92f),
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Light
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "TV",
+                                color = Color.White,
+                                fontSize = 26.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 1.sp
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(TvColors.LiveRed)
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "PRO",
+                                    color = Color.White,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            FocusablePillButton("Canlı TV", Icons.Default.LiveTv, onClick = onReturnToPlayer)
+                            FocusablePillButton(
+                                text = if (editMode) "Düzenle: AÇIK" else "Düzenle",
+                                icon = Icons.Default.Edit,
+                                onClick = { editMode = !editMode }
+                            )
+                            FocusablePillButton("Ayarlar", Icons.Default.Settings, onClick = onOpenSettings)
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = clockText,
+                                color = Color.White.copy(alpha = 0.92f),
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Light
+                            )
+                        }
                     }
                 }
             }
@@ -181,7 +245,11 @@ fun DashboardScreen(
             // ROW 1: SON İZLENEN 5 KANAL
             item(key = "recent_row") {
                 Column {
-                    SectionHeader(title = "Son İzlenenler", accent = TvColors.LiveRed, hint = "Düzenlemek için OK basılı tut")
+                    SectionHeader(
+                        title = "Son İzlenenler",
+                        accent = TvColors.LiveRed,
+                        hint = if (BuildConfig.IS_MOBILE) "Düzenlemek için basılı tut" else "Düzenlemek için OK basılı tut"
+                    )
                     Spacer(Modifier.height(12.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         itemsIndexed(state.recentChannels, key = { _, ch -> "rec_${ch.id}" }) { idx, ch ->
@@ -712,7 +780,7 @@ private fun ContextMenuOverlay(
         ) {
             Column(
                 modifier = Modifier
-                    .width(400.dp)
+                    .let { if (BuildConfig.IS_MOBILE) it.fillMaxWidth(0.90f) else it.width(400.dp) }
                     .clip(RoundedCornerShape(20.dp))
                     .background(TvColors.Surface)
                     .border(1.5.dp, TvColors.AccentCyan.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
