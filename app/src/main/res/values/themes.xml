@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.TVHelper" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#060913</item>
+        <item name="android:colorPrimary">#00E5FF</item>
+        <item name="android:colorAccent">#FF2E54</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>

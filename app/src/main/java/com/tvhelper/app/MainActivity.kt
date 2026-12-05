@@ -1,0 +1,268 @@
+package com.tvhelper.app
+
+import android.os.Bundle
+import android.view.KeyEvent
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.viewModels
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.tvhelper.app.ui.AppScreen
+import com.tvhelper.app.ui.DashboardScreen
+import com.tvhelper.app.ui.FocusablePillButton
+import com.tvhelper.app.ui.PlayerScreen
+import com.tvhelper.app.ui.SettingsScreen
+import com.tvhelper.app.ui.TvViewModel
+import com.tvhelper.app.ui.theme.TvColors
+import com.tvhelper.app.ui.theme.TvProTheme
+
+class MainActivity : ComponentActivity() {
+
+    private val viewModel: TvViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.systemBars())
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+
+        setContent {
+            TvProTheme {
+                val state by viewModel.uiState.collectAsState()
+
+                Box(modifier = Modifier.fillMaxSize()) {
+                    when (state.screen) {
+                        AppScreen.PLAYER -> PlayerScreen(
+                            state = state,
+                            epgInfo = viewModel.getEpgFor(state.currentChannel),
+                            onAutoFailover = { viewModel.onAutoFailover(it) },
+                            onStatusChanged = { st, msg -> viewModel.onPlayerStatusChanged(st, msg) },
+                            onSelectChannel = { viewModel.playChannel(it) },
+                            onSelectCategory = { viewModel.selectCategory(it) },
+                            onToggleFavorite = { viewModel.toggleFavorite(it) },
+                            onCycleSource = { viewModel.cycleSourceManually() },
+                            onOpenDashboard = { viewModel.openDashboard() }
+                        )
+
+                        AppScreen.DASHBOARD -> DashboardScreen(
+                            state = state,
+                            epgLookup = { viewModel.getEpgFor(it) },
+                            appIconLookup = { viewModel.appsRepo.getAppIcon(it) },
+                            onSelectChannel = { viewModel.playChannel(it) },
+                            onLaunchApp = { viewModel.launchInstalledApp(it) },
+                            onReturnToPlayer = { viewModel.openPlayer() },
+                            onOpenSettings = { viewModel.openSettings() }
+                        )
+
+                        AppScreen.SETTINGS -> SettingsScreen(
+                            state = state,
+                            onBack = { viewModel.openDashboard() },
+                            onToggleAutoBoot = { viewModel.updateAutoStartOnBoot(it) },
+                            onToggleStartInPlayer = { viewModel.updateStartInPlayer(it) },
+                            onToggleAutoUpdates = { viewModel.updateAutoCheckUpdates(it) },
+                            onCheckUpdate = { viewModel.checkForOtaUpdate(silent = false) },
+                            onSyncCloud = { viewModel.syncCloudNow() },
+                            onRefreshEpg = { viewModel.refreshEpg() },
+                            onSyncOpenTr = { viewModel.syncOpenTurkishM3u() },
+                            onResetDefaults = { viewModel.resetDefaults() }
+                        )
+                    }
+
+                    // OTA Update Modal Dialog (when a newer APK is published on GitHub Releases)
+                    state.availableUpdate?.let { update ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color(0xB8040710)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .width(520.dp)
+                                    .clip(RoundedCornerShape(22.dp))
+                                    .background(TvColors.Surface)
+                                    .border(2.dp, TvColors.AccentCyan, RoundedCornerShape(22.dp))
+                                    .padding(28.dp)
+                            ) {
+                                Text(
+                                    text = "TV PRO — Yeni Güncelleme Hazır!",
+                                    color = TvColors.AccentCyan,
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    text = "Sürüm v${update.versionName} (Mevcut: v${BuildConfig.VERSION_NAME})",
+                                    color = Color.White,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                if (update.releaseNotes.isNotBlank()) {
+                                    Spacer(Modifier.height(10.dp))
+                                    Text(
+                                        text = update.releaseNotes,
+                                        color = TvColors.TextSecondary,
+                                        fontSize = 14.sp
+                                    )
+                                }
+                                Spacer(Modifier.height(20.dp))
+                                if (state.isDownloadingUpdate) {
+                                    Text(
+                                        text = "Yeni APK indiriliyor... %${state.updateDownloadProgress}",
+                                        color = Color.White,
+                                        fontSize = 14.sp
+                                    )
+                                    Spacer(Modifier.height(8.dp))
+                                    LinearProgressIndicator(
+                                        progress = { state.updateDownloadProgress / 100f },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(8.dp)
+                                            .clip(RoundedCornerShape(6.dp)),
+                                        color = TvColors.AccentCyan,
+                                        trackColor = Color.White.copy(alpha = 0.15f)
+                                    )
+                                } else {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                        FocusablePillButton(
+                                            text = "Şimdi İndir ve Kur",
+                                            icon = Icons.Default.SystemUpdate,
+                                            onClick = { viewModel.startOtaDownloadAndInstall() }
+                                        )
+                                        FocusablePillButton(
+                                            text = "Sonra",
+                                            icon = Icons.Default.Close,
+                                            onClick = { viewModel.dismissUpdateDialog() }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Toast Pill Overlay
+                    state.toastMessage?.let { msg ->
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = 24.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(TvColors.Glass)
+                                .border(1.dp, TvColors.AccentCyan, RoundedCornerShape(999.dp))
+                                .padding(horizontal = 22.dp, vertical = 10.dp)
+                        ) {
+                            Text(
+                                text = msg,
+                                color = Color.White,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            val state = viewModel.uiState.value
+            val keyCode = event.keyCode
+
+            // If OTA dialog is visible, let Compose D-Pad navigate the dialog buttons
+            if (state.availableUpdate != null) {
+                if (keyCode == KeyEvent.KEYCODE_BACK && !state.isDownloadingUpdate) {
+                    viewModel.dismissUpdateDialog()
+                    return true
+                }
+                return super.dispatchKeyEvent(event)
+            }
+
+            if (state.screen == AppScreen.PLAYER && !state.showChannelDrawer &&
+                keyCode in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9
+            ) {
+                viewModel.onDigitPressed(keyCode - KeyEvent.KEYCODE_0)
+                return true
+            }
+
+            if (state.screen == AppScreen.PLAYER) {
+                if (state.showChannelDrawer) {
+                    if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                        viewModel.toggleChannelDrawer(false)
+                        return true
+                    }
+                } else {
+                    when (keyCode) {
+                        KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP -> {
+                            viewModel.nextChannel()
+                            return true
+                        }
+                        KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> {
+                            viewModel.prevChannel()
+                            return true
+                        }
+                        KeyEvent.KEYCODE_DPAD_LEFT,
+                        KeyEvent.KEYCODE_DPAD_CENTER,
+                        KeyEvent.KEYCODE_ENTER,
+                        KeyEvent.KEYCODE_MENU -> {
+                            viewModel.toggleChannelDrawer(true)
+                            return true
+                        }
+                        KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_INFO -> {
+                            viewModel.showInfoBarTemporarily()
+                            return true
+                        }
+                        KeyEvent.KEYCODE_BACK -> {
+                            viewModel.openDashboard()
+                            return true
+                        }
+                    }
+                }
+            } else if (state.screen == AppScreen.SETTINGS) {
+                if (keyCode == KeyEvent.KEYCODE_BACK) {
+                    viewModel.openDashboard()
+                    return true
+                }
+            } else if (state.screen == AppScreen.DASHBOARD) {
+                if (keyCode == KeyEvent.KEYCODE_BACK && state.currentChannel != null) {
+                    viewModel.openPlayer()
+                    return true
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+}

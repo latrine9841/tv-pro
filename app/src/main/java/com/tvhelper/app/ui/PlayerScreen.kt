@@ -1,0 +1,533 @@
+package com.tvhelper.app.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import com.tvhelper.app.model.Channel
+import com.tvhelper.app.model.ChannelEpgInfo
+import com.tvhelper.app.player.DualEnginePlayer
+import com.tvhelper.app.player.PlayerStatus
+import com.tvhelper.app.ui.theme.TvColors
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+@Composable
+fun PlayerScreen(
+    state: TvUiState,
+    epgInfo: ChannelEpgInfo,
+    onAutoFailover: (Int) -> Unit,
+    onStatusChanged: (PlayerStatus, String?) -> Unit,
+    onSelectChannel: (Channel) -> Unit,
+    onSelectCategory: (String) -> Unit,
+    onToggleFavorite: (Channel) -> Unit,
+    onCycleSource: () -> Unit,
+    onOpenDashboard: () -> Unit
+) {
+    val channel = state.currentChannel
+
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+        // 1. Fullscreen Dual-Engine Video Player
+        if (channel != null) {
+            DualEnginePlayer(
+                sources = channel.sources,
+                activeSourceIndex = state.activeSourceIndex,
+                onAutoFailover = onAutoFailover,
+                onStatusChanged = onStatusChanged,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+
+        // 2. Number-pad zap HUD (Top-Right)
+        if (state.numberBuffer.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(32.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(TvColors.Glass)
+                    .border(2.dp, TvColors.AccentCyan, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 28.dp, vertical = 14.dp)
+            ) {
+                Text(
+                    text = state.numberBuffer,
+                    color = TvColors.AccentCyan,
+                    fontSize = 36.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+        }
+
+        // 3. Error Overlay (when all sources fail)
+        if (state.playerStatus == PlayerStatus.ERROR && !state.showChannelDrawer) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(TvColors.Glass)
+                    .border(1.dp, TvColors.LiveRed.copy(alpha = 0.7f), RoundedCornerShape(20.dp))
+                    .padding(28.dp)
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "${channel?.name ?: "Kanal"} şu an açılamadı",
+                        color = Color.White,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = state.playerMessage ?: "Yayın kaynağı geçici olarak yanıt vermiyor",
+                        color = TvColors.TextSecondary,
+                        fontSize = 14.sp
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        FocusablePillButton("Kaynak Değiştir / Dene", Icons.Default.Refresh, onClick = onCycleSource)
+                        FocusablePillButton("Ana Ekran", Icons.Default.Home, onClick = onOpenDashboard)
+                    }
+                }
+            }
+        }
+
+        // 4. Bottom Glass TV+ Info & EPG Bar
+        AnimatedVisibility(
+            visible = state.showInfoBar && !state.showChannelDrawer && channel != null,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter)
+        ) {
+            if (channel != null) {
+                BottomChannelInfoBar(
+                    channel = channel,
+                    activeSourceIndex = state.activeSourceIndex,
+                    epgInfo = epgInfo
+                )
+            }
+        }
+
+        // 5. Left Slide-in Channel Guide Drawer
+        AnimatedVisibility(
+            visible = state.showChannelDrawer,
+            enter = slideInHorizontally { -it } + fadeIn(),
+            exit = slideOutHorizontally { -it } + fadeOut(),
+            modifier = Modifier.align(Alignment.CenterStart)
+        ) {
+            ChannelGuideDrawer(
+                state = state,
+                onSelectChannel = onSelectChannel,
+                onSelectCategory = onSelectCategory,
+                onToggleFavorite = onToggleFavorite,
+                onOpenDashboard = onOpenDashboard
+            )
+        }
+    }
+}
+
+@Composable
+private fun BottomChannelInfoBar(
+    channel: Channel,
+    activeSourceIndex: Int,
+    epgInfo: ChannelEpgInfo
+) {
+    val activeSource = channel.sources.getOrNull(activeSourceIndex)
+    val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(Color.Transparent, Color(0xEB050812))
+                )
+            )
+            .padding(horizontal = 40.dp, vertical = 28.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(TvColors.Glass)
+                .border(1.dp, TvColors.BorderSubtle, RoundedCornerShape(20.dp))
+                .padding(horizontal = 24.dp, vertical = 18.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Channel Number Badge
+            Box(
+                modifier = Modifier
+                    .size(58.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(TvColors.AccentCyan.copy(alpha = 0.16f))
+                    .border(1.dp, TvColors.AccentCyan.copy(alpha = 0.6f), RoundedCornerShape(14.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = channel.number.toString(),
+                    color = TvColors.AccentCyan,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+
+            Spacer(Modifier.width(16.dp))
+
+            // Logo
+            if (channel.logoUrl.isNotBlank()) {
+                AsyncImage(
+                    model = channel.logoUrl,
+                    contentDescription = channel.name,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .size(54.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color.White.copy(alpha = 0.08f))
+                        .padding(6.dp)
+                )
+                Spacer(Modifier.width(16.dp))
+            }
+
+            // Channel Name + EPG
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = channel.name,
+                        color = Color.White,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    // LIVE pill
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(TvColors.LiveRed)
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(Color.White))
+                        Spacer(Modifier.width(5.dp))
+                        Text("CANLI", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "${channel.category}  •  ${activeSource?.label ?: ""}",
+                        color = TvColors.TextSecondary,
+                        fontSize = 13.sp
+                    )
+                }
+
+                Spacer(Modifier.height(6.dp))
+
+                if (epgInfo.current != null) {
+                    val now = System.currentTimeMillis()
+                    val startStr = timeFmt.format(Date(epgInfo.current.startTimeMs))
+                    val endStr = timeFmt.format(Date(epgInfo.current.endTimeMs))
+                    Text(
+                        text = "$startStr - $endStr   ${epgInfo.current.title}",
+                        color = TvColors.TextPrimary,
+                        fontSize = 15.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    LinearProgressIndicator(
+                        progress = { epgInfo.current.progressAt(now) },
+                        modifier = Modifier
+                            .fillMaxWidth(0.65f)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(4.dp)),
+                        color = TvColors.AccentCyan,
+                        trackColor = Color.White.copy(alpha = 0.15f)
+                    )
+                    if (epgInfo.next != null) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "Sonraki: ${timeFmt.format(Date(epgInfo.next.startTimeMs))} ${epgInfo.next.title}",
+                            color = TvColors.TextSecondary,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                } else {
+                    Text(
+                        text = "▲▼ Kanal Değiştir   •   OK / SOL Kanal Rehberi   •   GERİ Ana Ekran",
+                        color = TvColors.TextSecondary,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChannelGuideDrawer(
+    state: TvUiState,
+    onSelectChannel: (Channel) -> Unit,
+    onSelectCategory: (String) -> Unit,
+    onToggleFavorite: (Channel) -> Unit,
+    onOpenDashboard: () -> Unit
+) {
+    val firstFocus = remember { FocusRequester() }
+    val filtered = remember(state.visibleChannels, state.selectedCategory) {
+        when (state.selectedCategory) {
+            "Tümü" -> state.visibleChannels
+            "Favoriler" -> state.favoriteChannels
+            else -> state.visibleChannels.filter { it.category == state.selectedCategory }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        try {
+            firstFocus.requestFocus()
+        } catch (_: Exception) {
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxHeight()
+            .width(420.dp)
+            .background(TvColors.Glass)
+            .border(1.dp, TvColors.BorderSubtle)
+            .padding(20.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("TV", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.width(6.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(TvColors.LiveRed)
+                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                ) {
+                    Text("PRO", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                }
+                Spacer(Modifier.width(10.dp))
+                Text("Kanal Rehberi", color = TvColors.TextSecondary, fontSize = 14.sp)
+            }
+            FocusablePillButton("Ana Ekran", Icons.Default.Home, onClick = onOpenDashboard)
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        // Category pills
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(state.categories) { cat ->
+                var focused by remember { mutableStateOf(false) }
+                val selected = cat == state.selectedCategory
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            when {
+                                focused -> TvColors.AccentCyan
+                                selected -> TvColors.AccentCyan.copy(alpha = 0.22f)
+                                else -> TvColors.SurfaceElevated
+                            }
+                        )
+                        .border(
+                            1.dp,
+                            if (focused || selected) TvColors.AccentCyan else TvColors.BorderSubtle,
+                            RoundedCornerShape(10.dp)
+                        )
+                        .onFocusChanged { focused = it.isFocused }
+                        .focusable()
+                        .clickable { onSelectCategory(cat) }
+                        .padding(horizontal = 14.dp, vertical = 7.dp)
+                ) {
+                    Text(
+                        text = cat,
+                        color = if (focused) Color(0xFF04101A) else Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(bottom = 24.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            items(filtered, key = { it.id }) { ch ->
+                val isCurrent = ch.id == state.currentChannel?.id
+                var focused by remember { mutableStateOf(false) }
+                val mod = if (isCurrent || ch == filtered.firstOrNull()) {
+                    Modifier.focusRequester(firstFocus)
+                } else {
+                    Modifier
+                }
+
+                Row(
+                    modifier = mod
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            when {
+                                focused -> TvColors.AccentCyan.copy(alpha = 0.22f)
+                                isCurrent -> TvColors.SurfaceElevated
+                                else -> Color(0x6611192E)
+                            }
+                        )
+                        .border(
+                            width = if (focused) 2.dp else 1.dp,
+                            color = when {
+                                focused -> TvColors.AccentCyan
+                                isCurrent -> TvColors.LiveRed.copy(alpha = 0.7f)
+                                else -> TvColors.BorderSubtle
+                            },
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        .onFocusChanged { focused = it.isFocused }
+                        .focusable()
+                        .clickable { onSelectChannel(ch) }
+                        .padding(horizontal = 14.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = ch.number.toString().padStart(2, '0'),
+                        color = if (focused || isCurrent) TvColors.AccentCyan else TvColors.TextSecondary,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.width(34.dp)
+                    )
+                    if (ch.logoUrl.isNotBlank()) {
+                        AsyncImage(
+                            model = ch.logoUrl,
+                            contentDescription = ch.name,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color.White.copy(alpha = 0.08f))
+                                .padding(3.dp)
+                        )
+                        Spacer(Modifier.width(12.dp))
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = ch.name,
+                            color = Color.White,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = ch.category,
+                            color = TvColors.TextSecondary,
+                            fontSize = 11.sp
+                        )
+                    }
+                    Icon(
+                        imageVector = if (ch.isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                        contentDescription = "Favori",
+                        tint = if (ch.isFavorite) TvColors.Gold else TvColors.TextSecondary,
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clickable { onToggleFavorite(ch) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun FocusablePillButton(
+    text: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var focused by remember { mutableStateOf(false) }
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(if (focused) TvColors.AccentCyan else TvColors.SurfaceElevated)
+            .border(1.dp, if (focused) Color.White else TvColors.BorderSubtle, RoundedCornerShape(10.dp))
+            .onFocusChanged { focused = it.isFocused }
+            .focusable()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = text,
+            tint = if (focused) Color(0xFF04101A) else Color.White,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = text,
+            color = if (focused) Color(0xFF04101A) else Color.White,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}

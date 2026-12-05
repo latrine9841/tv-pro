@@ -1,0 +1,135 @@
+package com.tvhelper.app.data
+
+import android.content.Context
+import com.tvhelper.app.model.AppSettings
+import com.tvhelper.app.model.BackupPayload
+import com.tvhelper.app.model.Channel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+class ChannelRepository(private val context: Context) {
+
+    private val json = Json {
+        prettyPrint = true
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+
+    private val httpClient = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .build()
+
+    private val channelsFile: File get() = File(context.filesDir, "channels.json")
+    private val settingsFile: File get() = File(context.filesDir, "settings.json")
+
+    fun loadChannels(): List<Channel> {
+        if (!channelsFile.exists()) {
+            saveChannels(DefaultChannels.list)
+            return DefaultChannels.list
+        }
+        return try {
+            val text = channelsFile.readText()
+            val list = json.decodeFromString<List<Channel>>(text)
+            if (list.isEmpty()) DefaultChannels.list else list
+        } catch (_: Exception) {
+            DefaultChannels.list
+        }
+    }
+
+    fun saveChannels(channels: List<Channel>) {
+        val renumbered = channels.mapIndexed { idx, ch ->
+            ch.copy(number = idx + 1)
+        }
+        channelsFile.writeText(json.encodeToString(renumbered))
+    }
+
+    fun loadSettings(): AppSettings {
+        if (!settingsFile.exists()) {
+            val def = AppSettings()
+            saveSettings(def)
+            return def
+        }
+        return try {
+            json.decodeFromString<AppSettings>(settingsFile.readText())
+        } catch (_: Exception) {
+            AppSettings()
+        }
+    }
+
+    fun saveSettings(settings: AppSettings) {
+        settingsFile.writeText(json.encodeToString(settings))
+    }
+
+    fun recordWatchedChannel(channelId: String): AppSettings {
+        val current = loadSettings()
+        val updatedRecents = (listOf(channelId) + current.recentChannelIds.filterNot { it == channelId })
+            .take(5)
+        val next = current.copy(
+            lastChannelId = channelId,
+            recentChannelIds = updatedRecents
+        )
+        saveSettings(next)
+        return next
+    }
+
+    fun resetToDefaults(): Pair<List<Channel>, AppSettings> {
+        val channels = DefaultChannels.list
+        val settings = AppSettings()
+        saveChannels(channels)
+        saveSettings(settings)
+        return channels to settings
+    }
+
+    fun exportBackupJson(): String {
+        val payload = BackupPayload(
+            channels = loadChannels(),
+            settings = loadSettings()
+        )
+        return json.encodeToString(payload)
+    }
+
+    fun importBackupJson(rawJson: String): Boolean {
+        return try {
+            val payload = json.decodeFromString<BackupPayload>(rawJson)
+            if (payload.channels.isNotEmpty()) {
+                saveChannels(payload.channels)
+            }
+            saveSettings(payload.settings)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    suspend fun importM3uFromUrl(url: String, replaceExisting: Boolean = false): Int =
+        withContext(Dispatchers.IO) {
+            val req = Request.Builder()
+                .url(url)
+                .header("User-Agent", "TVHelper/1.0")
+                .build()
+            httpClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@withContext 0
+                val body = resp.body?.string().orEmpty()
+                importM3uContent(body, replaceExisting)
+            }
+        }
+
+    fun importM3uContent(content: String, replaceExisting: Boolean = false): Int {
+        val existing = if (replaceExisting) emptyList() else loadChannels()
+        val parsed = M3uParser.parse(content, startNumber = existing.size + 1)
+        if (parsed.isEmpty()) return 0
+        val existingUrls = existing.flatMap { it.sources }.map { it.url }.toSet()
+        val uniqueNew = parsed.filter { ch ->
+            ch.sources.none { it.url in existingUrls }
+        }
+        saveChannels(existing + uniqueNew)
+        return uniqueNew.size
+    }
+}

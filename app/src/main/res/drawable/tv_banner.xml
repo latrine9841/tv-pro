@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <!-- Deep cinematic background -->
+    <path android:pathData="M0,0h320v180h-320z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="320"
+                android:endY="180"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item android:color="#FF090F24" android:offset="0.0" />
+                <item android:color="#FF111C3D" android:offset="0.55" />
+                <item android:color="#FF060B18" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle glow accent -->
+    <path
+        android:fillAlpha="0.18"
+        android:fillColor="#00E5FF"
+        android:pathData="M240,10 C285,10 315,40 315,85 C315,130 285,160 240,160 C195,160 165,130 165,85 C165,40 195,10 240,10 Z" />
+
+    <!-- TV frame icon -->
+    <path
+        android:fillColor="#00E5FF"
+        android:pathData="M42,50 L114,50 C119.5,50 124,54.5 124,60 L124,108 C124,113.5 119.5,118 114,118 L42,118 C36.5,118 32,113.5 32,108 L32,60 C32,54.5 36.5,50 42,50 Z" />
+    <path
+        android:fillColor="#0A1024"
+        android:pathData="M44,56 L112,56 C115.3,56 118,58.7 118,62 L118,106 C118,109.3 115.3,112 112,112 L44,112 C40.7,112 38,109.3 38,106 L38,62 C38,58.7 40.7,56 44,56 Z" />
+    <!-- Play triangle inside TV -->
+    <path
+        android:fillColor="#FF2E54"
+        android:pathData="M68,70 L94,84 L68,98 Z" />
+    <!-- TV stand -->
+    <path
+        android:fillColor="#00E5FF"
+        android:pathData="M60,124 L96,124 C98,124 99,125.5 99,127 C99,128.5 98,130 96,130 L60,130 C58,130 57,128.5 57,127 C57,125.5 58,124 60,124 Z" />
+
+    <!-- Wordmark bars / TV+ stylized badge -->
+    <!-- T -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M148,68 L178,68 L178,75 L167,75 L167,110 L159,110 L159,75 L148,75 Z" />
+    <!-- V -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M184,68 L193,68 L203,99 L213,68 L222,68 L207,110 L199,110 Z" />
+    <!-- + badge -->
+    <path
+        android:fillColor="#FF2E54"
+        android:pathData="M236,68 L272,68 C277.5,68 282,72.5 282,78 L282,100 C282,105.5 277.5,110 272,110 L236,110 C230.5,110 226,105.5 226,100 L226,78 C226,72.5 230.5,68 236,68 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M251,77 L257,77 L257,86 L266,86 L266,92 L257,92 L257,101 L251,101 L251,92 L242,92 L242,86 L251,86 Z" />
+
+    <!-- Subtitle accent bar -->
+    <path
+        android:fillColor="#00E5FF"
+        android:pathData="M148,122 L282,122 L282,126 L148,126 Z" />
+</vector>

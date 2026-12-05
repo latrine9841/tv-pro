@@ -1,0 +1,95 @@
+name: TV PRO Otomatik APK Yayınla (OTA)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Sürüm adı (ör. 1.0.1)'
+        required: true
+        default: '1.0.1'
+      version_code:
+        description: 'Sürüm numarası (her güncellemede 1 artır: 2, 3, ...)'
+        required: true
+        default: '2'
+      release_notes:
+        description: 'Sürüm notları'
+        required: false
+        default: 'Performans ve kanal iyileştirmeleri'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodu indir
+        uses: actions/checkout@v4
+
+      - name: JDK 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Keystore dosyasını hazırla (Varsa GitHub Secret'tan)
+        if: ${{ secrets.TVPRO_KEYSTORE_BASE64 != '' }}
+        run: |
+          mkdir -p keystore
+          echo "${{ secrets.TVPRO_KEYSTORE_BASE64 }}" | base64 -d > keystore/tvpro-release.jks
+
+      - name: Sürüm bilgilerini belirle
+        id: ver
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VNAME="${{ inputs.version_name }}"
+            VCODE="${{ inputs.version_code }}"
+            NOTES="${{ inputs.release_notes }}"
+            TAG="v${VNAME}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            VNAME="${TAG#v}"
+            VCODE="${{ github.run_number }}"
+            NOTES="TV PRO ${TAG} güncellemesi"
+          fi
+          echo "vname=${VNAME}" >> $GITHUB_OUTPUT
+          echo "vcode=${VCODE}" >> $GITHUB_OUTPUT
+          echo "notes=${NOTES}" >> $GITHUB_OUTPUT
+          echo "tag=${TAG}" >> $GITHUB_OUTPUT
+
+      - name: TV-PRO.apk derle
+        env:
+          TVPRO_KEYSTORE_PASSWORD: ${{ secrets.TVPRO_KEYSTORE_PASSWORD || 'tvpro2026' }}
+          TVPRO_KEY_ALIAS: ${{ secrets.TVPRO_KEY_ALIAS || 'tvpro' }}
+          TVPRO_KEY_PASSWORD: ${{ secrets.TVPRO_KEY_PASSWORD || 'tvpro2026' }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease -PTVPRO_VERSION_CODE=${{ steps.ver.outputs.vcode }} -PTVPRO_VERSION_NAME=${{ steps.ver.outputs.vname }}
+          cp app/build/outputs/apk/release/app-release.apk TV-PRO.apk
+
+      - name: GitHub Releases üzerine ücretsiz yayınla
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: TV PRO ${{ steps.ver.outputs.tag }}
+          body: ${{ steps.ver.outputs.notes }}
+          files: TV-PRO.apk
+
+      - name: update.json dosyasını otomatik güncelle
+        run: |
+          cat <<EOF > update.json
+          {
+            "versionCode": ${{ steps.ver.outputs.vcode }},
+            "versionName": "${{ steps.ver.outputs.vname }}",
+            "apkUrl": "https://github.com/${{ github.repository }}/releases/download/${{ steps.ver.outputs.tag }}/TV-PRO.apk",
+            "releaseNotes": "${{ steps.ver.outputs.notes }}"
+          }
+          EOF
+          git config user.name "Efe"
+          git config user.email "efe@users.noreply.github.com"
+          git add update.json
+          git commit -m "OTA update.json -> v${{ steps.ver.outputs.vname }}" || true
+          git push origin HEAD:main || true
