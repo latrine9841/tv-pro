@@ -1,6 +1,6 @@
 {
-  "versionCode": 16,
-  "versionName": "2.5.0",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.5.0/TV-PRO.apk",
-  "releaseNotes": "• TLC, DMAX, TV 8.5, Sözcü TV ve PowerTürk TV logoları düzeltildi\n• Android telefonlar için Launcher'sız, dokunmatik kontrollü ayrı TV-PRO-Mobil.apk eklendi"
+  "versionCode": 17,
+  "versionName": "2.5.1",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.5.1/TV-PRO.apk",
+  "releaseNotes": "• 30 dk YouTube videoId önbelleği (0 ms açılış) + üst/alt kanal hafif ön-ısıtma\n• Direkt 1920×1080 ölçekli YouTube TV oynatıcı (siyah ekran beklemesi biter, 1080p başlar)\n• Ayarlar'da canlı 'YouTube Oturumu: AÇIK ✓' göstergesi"
 }

@@ -311,9 +311,12 @@ fun SettingsScreen(
                 }
 
                 item {
+                    var ytSignedIn by remember(showYouTubeLogin) {
+                        mutableStateOf(YouTubeSessionHelper.isSignedIn())
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         FocusablePillButton(
-                            text = "YouTube Premium Giriş",
+                            text = if (ytSignedIn) "YouTube Oturumu: AÇIK ✓" else "YouTube Premium Giriş (KAPALI)",
                             icon = Icons.Default.AccountCircle,
                             onClick = { showYouTubeLogin = true }
                         )
@@ -322,6 +325,7 @@ fun SettingsScreen(
                             icon = Icons.Default.Logout,
                             onClick = {
                                 YouTubeSessionHelper.clearAllSessionCookies()
+                                ytSignedIn = false
                                 onShowToast("YouTube oturumu ve çerezler tamamen temizlendi")
                             }
                         )
