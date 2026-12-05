@@ -16,7 +16,11 @@ import com.tvhelper.app.model.ChannelEpgInfo
 import com.tvhelper.app.model.InstalledAppInfo
 import com.tvhelper.app.model.OtaUpdateInfo
 import com.tvhelper.app.model.RemoteCommand
+import com.tvhelper.app.player.AspectRatioMode
 import com.tvhelper.app.player.PlayerStatus
+import com.tvhelper.app.player.StreamResolver
+import com.tvhelper.app.model.StreamSource
+import com.tvhelper.app.model.StreamType
 import com.tvhelper.app.server.QrCodeGenerator
 import com.tvhelper.app.server.WebAdminServer
 import com.tvhelper.app.updater.OtaUpdater
@@ -58,6 +62,8 @@ data class TvUiState(
     val activeSourceIndex: Int = 0,
     val playerStatus: PlayerStatus = PlayerStatus.LOADING,
     val playerMessage: String? = null,
+    val videoQualityLabel: String = "",
+    val aspectRatioMode: AspectRatioMode = AspectRatioMode.FIT,
     val showInfoBar: Boolean = true,
     val showChannelDrawer: Boolean = false,
     val selectedCategory: String = "Tümü",
@@ -493,6 +499,55 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
     fun onAutoFailover(nextIndex: Int) {
         _uiState.update { it.copy(activeSourceIndex = nextIndex, showInfoBar = true) }
         scheduleHideInfoBar()
+    }
+
+    private var healedChannelIds = mutableSetOf<String>()
+
+    fun onAllSourcesFailed(reason: String) {
+        val ch = _uiState.value.currentChannel
+        if (ch != null && ch.id !in healedChannelIds) {
+            healedChannelIds.add(ch.id)
+            _uiState.update {
+                it.copy(
+                    playerStatus = PlayerStatus.LOADING,
+                    playerMessage = "Güncel yayın kaynağı aranıyor..."
+                )
+            }
+            viewModelScope.launch {
+                val freshUrl = StreamResolver.findFreshHlsFromOpenTr(ch)
+                if (freshUrl != null) {
+                    val newSource = StreamSource(freshUrl, StreamType.HLS, "Otomatik HLS")
+                    val updatedCh = ch.copy(sources = ch.sources + newSource)
+                    val updatedList = _uiState.value.channels.map {
+                        if (it.id == ch.id) updatedCh else it
+                    }
+                    channelRepo.saveChannels(updatedList)
+                    _uiState.update {
+                        buildDerivedState(it, updatedList, it.settings, it.installedApps, updatedCh).copy(
+                            activeSourceIndex = updatedCh.sources.lastIndex,
+                            playerStatus = PlayerStatus.LOADING,
+                            playerMessage = "Güncel yayın bulundu",
+                            showInfoBar = true
+                        )
+                    }
+                    scheduleHideInfoBar()
+                } else {
+                    _uiState.update { it.copy(playerStatus = PlayerStatus.ERROR, playerMessage = reason) }
+                }
+            }
+        } else {
+            _uiState.update { it.copy(playerStatus = PlayerStatus.ERROR, playerMessage = reason) }
+        }
+    }
+
+    fun onVideoResolutionChanged(label: String) {
+        _uiState.update { it.copy(videoQualityLabel = label) }
+    }
+
+    fun cycleAspectRatio() {
+        val next = _uiState.value.aspectRatioMode.next()
+        _uiState.update { it.copy(aspectRatioMode = next) }
+        showToast("Ekran Oranı: ${next.label}")
     }
 
     fun cycleSourceManually() {
