@@ -15,8 +15,8 @@ android {
         applicationId = "com.tvhelper.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = (project.findProperty("TVPRO_VERSION_CODE") as String?)?.toIntOrNull() ?: 31
-        versionName = (project.findProperty("TVPRO_VERSION_NAME") as String?) ?: "2.6.1"
+        versionCode = (project.findProperty("TVPRO_VERSION_CODE") as String?)?.toIntOrNull() ?: 32
+        versionName = (project.findProperty("TVPRO_VERSION_NAME") as String?) ?: "2.6.2"
     }
 
     flavorDimensions += "device"
@@ -63,7 +63,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-        isCoreLibraryDesugaringEnabled = true
     }
 
     kotlinOptions {
@@ -116,8 +115,4 @@ dependencies {
     // Embedded Wi-Fi Web Server & QR Code
     implementation("org.nanohttpd:nanohttpd:2.3.1")
     implementation("com.google.zxing:core:3.5.3")
-
-    // Open-source YouTube stream extractor (direct native ExoPlayer HLS, zero ads)
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
-    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.0")
 }

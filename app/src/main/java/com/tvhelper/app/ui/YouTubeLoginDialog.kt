@@ -65,7 +65,6 @@ object YouTubeSessionHelper {
      * Never reads, logs, or transmits any credential values.
      */
     fun isSignedIn(settings: AppSettings): Boolean {
-        if (settings.youtubeSignedInFlag) return true
         return hasAuthCookies()
     }
 
@@ -115,7 +114,7 @@ fun YouTubeLoginDialog(
     onSessionDetected: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    var useQrMode by remember { mutableStateOf(true) }
+    var useQrMode by remember { mutableStateOf(false) }
 
     val finishAndFlush = {
         YouTubeSessionHelper.flushCookies()
