@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "2.2.0",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.2.0/TV-PRO.apk",
-  "releaseNotes": "• Güncelleme & uzun basma pencerelerinde tam Dialog odak kilidi\n• Uygulamalarım ve Kanallarda donanımsal OK uzun basma + Gizle/Sabitle/Taşı/Sil\n• Koyu arka planlı büyük logolar (TRT 1, Show TV, 24 TV düzeltildi)\n• Reklamlı YouTube tarayıcısı kaldırıldı\n• Sağ tuşla her kanaldan tek tıkla Kaynak/Oran değiştirme\n• Home tuşu KEYCODE_HOME yakalama + Ayarlar'da canlı Aktif/Kapalı göstergesi"
+  "versionCode": 5,
+  "versionName": "2.2.1",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.2.1/TV-PRO.apk",
+  "releaseNotes": "• Basılı tutma menüsünde otomatik ilk seçeneğe tıklama (Sabitle) hatası düzeltildi\n• Fast-Zap ExoPlayer: kanallar çok daha hızlı açılır (600ms başlangıç tamponu)\n• Erişilebilirlik servisi kararlılık iyileştirmesi + TV PRO İzin/Pil Ayarı kısayolu"
 }
