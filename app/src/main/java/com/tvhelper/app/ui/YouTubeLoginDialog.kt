@@ -38,6 +38,19 @@ import androidx.compose.ui.window.DialogProperties
 import com.tvhelper.app.ui.theme.TvColors
 
 object YouTubeSessionHelper {
+    /**
+     * Strictly local check: only checks whether standard Google/YouTube auth cookie names
+     * exist in this device's WebView CookieManager. Never reads, logs, or transmits values.
+     */
+    fun isSignedIn(): Boolean {
+        return try {
+            val cookies = CookieManager.getInstance().getCookie("https://www.youtube.com").orEmpty()
+            cookies.contains("SAPISID=") || cookies.contains("SID=") || cookies.contains("LOGIN_INFO=")
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     fun clearAllSessionCookies() {
         try {
             val cm = CookieManager.getInstance()

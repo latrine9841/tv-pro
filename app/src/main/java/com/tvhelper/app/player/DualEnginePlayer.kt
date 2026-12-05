@@ -168,11 +168,16 @@ private fun SmartYouTubeLivePlayer(
     onError: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var resolved by remember(url) { mutableStateOf<ResolvedYouTube?>(null) }
+    var resolved by remember(url) { mutableStateOf<ResolvedYouTube?>(StreamResolver.getCachedYouTube(url)) }
 
     LaunchedEffect(url) {
-        resolved = null
         onAvailableQualitiesChanged(emptyList())
+        val cached = StreamResolver.getCachedYouTube(url)
+        if (cached != null) {
+            resolved = cached
+            return@LaunchedEffect
+        }
+        resolved = null
         onBuffering()
         val result = StreamResolver.resolveYouTubeLive(url)
         if (result is ResolvedYouTube.Unavailable) {
@@ -429,9 +434,10 @@ private fun HlsExoPlayerView(
 }
 
 /**
- * Official YouTube IFrame Player API (YT.Player) on www.youtube.com so the user's own
- * locally-signed-in YouTube Premium session is recognized automatically (zero ads,
- * 1080p quality preference, stall recovery, and live quality badge).
+ * Direct 1920x1080 YouTube TV player inside TV PRO:
+ * - Zero IFrame 152 hop / zero black-screen delay
+ * - Sets 1920x1080 logical scale on Android TV so YouTube serves 1080p FHD instead of 480p
+ * - Uses the user's own locally-signed-in YouTube Premium session (zero ads)
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -446,71 +452,13 @@ private fun OfficialYouTubeIframePlayer(
     var isLoading by remember(videoId) { mutableStateOf(true) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
-
-    val playerHtml = remember(videoId) {
-        """
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-          <style>
-            html,body,#player{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden;}
-            iframe{position:fixed;top:0;left:0;width:100vw;height:100vh;border:0;}
-          </style>
-        </head>
-        <body>
-          <div id="player"></div>
-          <script src="https://www.youtube.com/iframe_api"></script>
-          <script>
-            var ytPlayer;
-            function onYouTubeIframeAPIReady() {
-              ytPlayer = new YT.Player('player', {
-                videoId: '$videoId',
-                playerVars: {
-                  autoplay: 1,
-                  controls: 0,
-                  playsinline: 1,
-                  rel: 0,
-                  modestbranding: 1,
-                  iv_load_policy: 3,
-                  fs: 0,
-                  origin: 'https://latrine9841.github.io'
-                },
-                events: {
-                  onReady: function(e) {
-                    try { e.target.setPlaybackQuality('hd1080'); } catch(_) {}
-                    try { e.target.unMute(); } catch(_) {}
-                    try { e.target.playVideo(); } catch(_) {}
-                  },
-                  onStateChange: function(e) {
-                    if (e.data === YT.PlayerState.PLAYING) {
-                      try {
-                        var q = e.target.getPlaybackQuality();
-                        if (window.TvProBridge) window.TvProBridge.onQuality(q || '');
-                      } catch(_) {}
-                    } else if (e.data === YT.PlayerState.ENDED) {
-                      setTimeout(function(){ try { e.target.playVideo(); } catch(_) {} }, 1200);
-                    }
-                  },
-                  onError: function(e) {
-                    if (window.TvProBridge) window.TvProBridge.onError(String(e.data));
-                  }
-                }
-              });
-            }
-          </script>
-        </body>
-        </html>
-        """.trimIndent()
-    }
-
-    var fallbackToYtTv by remember(videoId) { mutableStateOf(false) }
+    val ytTvUrl = remember(videoId) { "https://www.youtube.com/tv#/watch?v=$videoId" }
 
     LaunchedEffect(videoId) {
         isLoading = true
-        onVideoResolutionChanged("")
+        onVideoResolutionChanged("YouTube HD")
         onBuffering()
-        delay(2400)
+        delay(2200)
         isLoading = false
         onPlaying()
     }
@@ -555,6 +503,11 @@ private fun OfficialYouTubeIframePlayer(
                     setBackgroundColor(Color.BLACK)
                     isFocusable = false
                     isFocusableInTouchMode = false
+                    // Force true 1920x1080 viewport scale on 2x density Android TVs so YouTube serves 1080p!
+                    val density = ctx.resources.displayMetrics.density
+                    if (density >= 1.5f) {
+                        setInitialScale((100f / density).toInt().coerceIn(45, 100))
+                    }
                     layoutParams = ViewGroup.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT
@@ -569,50 +522,17 @@ private fun OfficialYouTubeIframePlayer(
                         mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                         loadWithOverviewMode = true
                         useWideViewPort = true
+                        userAgentString =
+                            "Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) 85.0.4183.93/6.5 TV Safari/537.36"
                     }
-                    addJavascriptInterface(
-                        object {
-                            @JavascriptInterface
-                            fun onQuality(q: String) {
-                                val label = when (q.lowercase()) {
-                                    "highres" -> "4K UHD"
-                                    "hd2160" -> "4K UHD"
-                                    "hd1440" -> "1440p QHD"
-                                    "hd1080" -> "1080p FHD"
-                                    "hd720" -> "720p HD"
-                                    "large" -> "480p"
-                                    "medium" -> "360p"
-                                    else -> ""
-                                }
-                                post {
-                                    isLoading = false
-                                    if (label.isNotEmpty()) onVideoResolutionChanged(label)
-                                    onPlaying()
-                                }
-                            }
-
-                            @JavascriptInterface
-                            fun onError(code: String) {
-                                post {
-                                    // If YouTube restricts third-party IFrame embed (101/150/152/153),
-                                    // switch seamlessly inside the same WebView to YouTube TV player (uses Premium session!)
-                                    if (!fallbackToYtTv) {
-                                        fallbackToYtTv = true
-                                        settings.userAgentString =
-                                            "Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) 85.0.4183.93/6.5 TV Safari/537.36"
-                                        loadUrl("https://www.youtube.com/tv#/watch?v=$videoId")
-                                        isLoading = false
-                                        onPlaying()
-                                    } else {
-                                        onError("Canlı yayın hatası (Kod: $code)")
-                                    }
-                                }
-                            }
-                        },
-                        "TvProBridge"
-                    )
                     webChromeClient = WebChromeClient()
                     webViewClient = object : WebViewClient() {
+                        override fun onPageFinished(view: WebView?, finishedUrl: String?) {
+                            super.onPageFinished(view, finishedUrl)
+                            isLoading = false
+                            onPlaying()
+                        }
+
                         override fun onReceivedError(
                             view: WebView?,
                             request: WebResourceRequest?,
@@ -624,21 +544,20 @@ private fun OfficialYouTubeIframePlayer(
                         }
                     }
                     tag = videoId
-                    loadDataWithBaseURL("https://latrine9841.github.io", playerHtml, "text/html", "UTF-8", null)
+                    loadUrl(ytTvUrl)
                 }
             },
             update = { webView ->
                 if (webView.tag != videoId) {
                     webView.tag = videoId
-                    fallbackToYtTv = false
-                    webView.loadDataWithBaseURL("https://latrine9841.github.io", playerHtml, "text/html", "UTF-8", null)
+                    webView.loadUrl(ytTvUrl)
                 }
             },
             modifier = Modifier.fillMaxSize()
         )
 
         if (isLoading) {
-            LoadingIndicatorOverlay("YouTube Canlı açılıyor...")
+            LoadingIndicatorOverlay("YouTube TV 1080p açılıyor...")
         }
     }
 }

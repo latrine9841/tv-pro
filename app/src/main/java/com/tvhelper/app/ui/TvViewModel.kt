@@ -468,6 +468,20 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         scheduleHideInfoBar()
+        prewarmAdjacentChannels(channel)
+    }
+
+    private fun prewarmAdjacentChannels(current: Channel) {
+        val list = _uiState.value.visibleChannels
+        if (list.size < 2) return
+        val idx = list.indexOfFirst { it.id == current.id }
+        if (idx < 0) return
+        val next = list[(idx + 1).mod(list.size)]
+        val prev = list[if (idx == 0) list.lastIndex else idx - 1]
+        viewModelScope.launch {
+            StreamResolver.prewarmChannel(next)
+            StreamResolver.prewarmChannel(prev)
+        }
     }
 
     fun nextChannel() {
