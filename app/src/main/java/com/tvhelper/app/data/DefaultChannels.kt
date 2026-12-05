@@ -493,7 +493,7 @@ object DefaultChannels {
             logoUrl = "$LOGO_CDN/kral-pop-tr.png",
             epgId = "KralPopTV.tr",
             sources = listOf(
-                StreamSource("https://dogus-live.daioncdn.net/kralpoptv/playlist.m3u8", StreamType.HLS, "720p HLS")
+                StreamSource("https://dygedge.radyotvonline.net/kralpop/playlist.m3u8", StreamType.HLS, "Resmi HLS")
             )
         ),
         Channel(

@@ -69,6 +69,7 @@ data class TvUiState(
     val showInfoBar: Boolean = true,
     val showChannelDrawer: Boolean = false,
     val showQuickControls: Boolean = false,
+    val youtubeInteractiveMode: Boolean = false,
     val selectedCategory: String = "Tümü",
     val numberBuffer: String = "",
     val epgTick: Int = 0,
@@ -462,6 +463,8 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
                 playerStatus = PlayerStatus.LOADING,
                 playerMessage = null,
                 showChannelDrawer = false,
+                showQuickControls = false,
+                youtubeInteractiveMode = false,
                 contextMenuTarget = null,
                 movingTarget = null,
                 showInfoBar = true
@@ -473,14 +476,23 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun prewarmAdjacentChannels(current: Channel) {
         val list = _uiState.value.visibleChannels
-        if (list.size < 2) return
+        if (list.isEmpty()) return
         val idx = list.indexOfFirst { it.id == current.id }
-        if (idx < 0) return
-        val next = list[(idx + 1).mod(list.size)]
-        val prev = list[if (idx == 0) list.lastIndex else idx - 1]
+        val prefs = _uiState.value.settings.preferredSourceByChannel
+        val targets = linkedSetOf<Channel>()
+        if (idx >= 0 && list.size >= 2) {
+            targets.add(list[(idx + 1).mod(list.size)])
+            targets.add(list[if (idx == 0) list.lastIndex else idx - 1])
+        }
+        // Also keep user's top 3 recent channels warm so switching back is fast!
+        _uiState.value.recentChannels.take(3).forEach {
+            if (it.id != current.id) targets.add(it)
+        }
         viewModelScope.launch {
-            StreamResolver.prewarmChannel(next)
-            StreamResolver.prewarmChannel(prev)
+            for (ch in targets) {
+                val srcIdx = prefs[ch.id] ?: 0
+                StreamResolver.prewarmChannel(ch, srcIdx)
+            }
         }
     }
 
@@ -520,17 +532,25 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun onAutoFailover(nextIndex: Int) {
-        val ch = _uiState.value.currentChannel
-        if (ch != null) {
-            val updatedSettings = _uiState.value.settings.copy(
-                preferredSourceByChannel = _uiState.value.settings.preferredSourceByChannel + (ch.id to nextIndex)
-            )
-            channelRepo.saveSettings(updatedSettings)
-            _uiState.update { it.copy(settings = updatedSettings, activeSourceIndex = nextIndex, showInfoBar = true) }
-        } else {
-            _uiState.update { it.copy(activeSourceIndex = nextIndex, showInfoBar = true) }
-        }
+        // Temporary failover does NOT permanently overwrite user's saved preferred source
+        _uiState.update { it.copy(activeSourceIndex = nextIndex, showInfoBar = true) }
         scheduleHideInfoBar()
+    }
+
+    fun setYoutubeInteractiveMode(enabled: Boolean) {
+        _uiState.update {
+            it.copy(
+                youtubeInteractiveMode = enabled,
+                showQuickControls = if (enabled) false else it.showQuickControls,
+                showChannelDrawer = if (enabled) false else it.showChannelDrawer
+            )
+        }
+    }
+
+    fun setYouTubeSignedIn(signedIn: Boolean) {
+        val next = _uiState.value.settings.copy(youtubeSignedInFlag = signedIn)
+        channelRepo.saveSettings(next)
+        _uiState.update { it.copy(settings = next) }
     }
 
     private var healedChannelIds = mutableSetOf<String>()

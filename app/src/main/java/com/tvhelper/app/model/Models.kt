@@ -67,7 +67,9 @@ data class AppSettings(
     val updateJsonUrl: String = "",       // optional custom update.json URL; auto-derived from githubRepo if blank
     val cloudSyncUrl: String = "",        // optional custom channels-sync.json URL; auto-derived from githubRepo if blank
     val autoCheckUpdates: Boolean = true,
-    val lastCloudSyncMs: Long = 0L
+    val lastCloudSyncMs: Long = 0L,
+    val youtubeSignedInFlag: Boolean = false,
+    val streamMigrationVersion: Int = 0
 ) {
     fun effectiveUpdateUrl(): String {
         if (updateJsonUrl.isNotBlank()) return updateJsonUrl.trim()

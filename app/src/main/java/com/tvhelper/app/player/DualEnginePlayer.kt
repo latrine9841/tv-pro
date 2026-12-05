@@ -45,7 +45,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.effect.Contrast
 import androidx.media3.effect.HslAdjustment
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -91,11 +90,13 @@ fun DualEnginePlayer(
     aspectRatioMode: AspectRatioMode,
     videoQualityMode: String,
     pictureMode: PictureMode,
+    youtubeInteractiveMode: Boolean,
     onAutoFailover: (nextIndex: Int) -> Unit,
     onAllSourcesFailed: (String) -> Unit,
     onStatusChanged: (PlayerStatus, String?) -> Unit,
     onVideoResolutionChanged: (String) -> Unit,
     onAvailableQualitiesChanged: (List<Int>) -> Unit,
+    onYoutubeInteractiveNeeded: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val source = sources.getOrNull(activeSourceIndex)
@@ -145,10 +146,12 @@ fun DualEnginePlayer(
             aspectRatioMode = aspectRatioMode,
             videoQualityMode = videoQualityMode,
             pictureMode = pictureMode,
+            youtubeInteractiveMode = youtubeInteractiveMode,
             onPlaying = { onStatusChanged(PlayerStatus.PLAYING, null) },
             onBuffering = { onStatusChanged(PlayerStatus.LOADING, null) },
             onVideoResolutionChanged = onVideoResolutionChanged,
             onAvailableQualitiesChanged = onAvailableQualitiesChanged,
+            onYoutubeInteractiveNeeded = onYoutubeInteractiveNeeded,
             onError = handleError,
             modifier = modifier
         )
@@ -161,10 +164,12 @@ private fun SmartYouTubeLivePlayer(
     aspectRatioMode: AspectRatioMode,
     videoQualityMode: String,
     pictureMode: PictureMode,
+    youtubeInteractiveMode: Boolean,
     onPlaying: () -> Unit,
     onBuffering: () -> Unit,
     onVideoResolutionChanged: (String) -> Unit,
     onAvailableQualitiesChanged: (List<Int>) -> Unit,
+    onYoutubeInteractiveNeeded: (Boolean) -> Unit,
     onError: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -172,6 +177,7 @@ private fun SmartYouTubeLivePlayer(
 
     LaunchedEffect(url) {
         onAvailableQualitiesChanged(emptyList())
+        onYoutubeInteractiveNeeded(false)
         val cached = StreamResolver.getCachedYouTube(url)
         if (cached != null) {
             resolved = cached
@@ -203,9 +209,11 @@ private fun SmartYouTubeLivePlayer(
         )
         is ResolvedYouTube.EmbedVideo -> OfficialYouTubeIframePlayer(
             videoId = r.videoId,
+            youtubeInteractiveMode = youtubeInteractiveMode,
             onPlaying = onPlaying,
             onBuffering = onBuffering,
             onVideoResolutionChanged = onVideoResolutionChanged,
+            onYoutubeInteractiveNeeded = onYoutubeInteractiveNeeded,
             onError = onError,
             modifier = modifier
         )
@@ -238,19 +246,15 @@ private fun HlsExoPlayerView(
 
     val exoPlayer = remember(context, trackSelector) {
         val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(6_000, 20_000, 600, 1_200)
+            .setBufferDurationsMs(4_000, 16_000, 300, 700)
             .build()
 
-        val dataSourceFactory = DefaultHttpDataSource.Factory()
-            .setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36")
-            .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(6_000)
-            .setReadTimeoutMs(8_000)
+        val cacheDataSourceFactory = StreamResolver.createCacheDataSourceFactory(context)
 
         ExoPlayer.Builder(context)
             .setTrackSelector(trackSelector)
             .setLoadControl(loadControl)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(cacheDataSourceFactory))
             .build()
             .apply {
                 playWhenReady = true
@@ -443,9 +447,11 @@ private fun HlsExoPlayerView(
 @Composable
 private fun OfficialYouTubeIframePlayer(
     videoId: String,
+    youtubeInteractiveMode: Boolean,
     onPlaying: () -> Unit,
     onBuffering: () -> Unit,
     onVideoResolutionChanged: (String) -> Unit,
+    onYoutubeInteractiveNeeded: (Boolean) -> Unit,
     onError: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -458,9 +464,21 @@ private fun OfficialYouTubeIframePlayer(
         isLoading = true
         onVideoResolutionChanged("YouTube HD")
         onBuffering()
-        delay(2200)
+        delay(2000)
         isLoading = false
         onPlaying()
+    }
+
+    LaunchedEffect(youtubeInteractiveMode, webViewRef) {
+        webViewRef?.let { wv ->
+            wv.isFocusable = youtubeInteractiveMode
+            wv.isFocusableInTouchMode = youtubeInteractiveMode
+            if (youtubeInteractiveMode) {
+                wv.requestFocus()
+            } else {
+                wv.clearFocus()
+            }
+        }
     }
 
     DisposableEffect(lifecycleOwner, webViewRef) {
@@ -485,6 +503,7 @@ private fun OfficialYouTubeIframePlayer(
 
     DisposableEffect(Unit) {
         onDispose {
+            onYoutubeInteractiveNeeded(false)
             webViewRef?.apply {
                 onPause()
                 loadUrl("about:blank")
@@ -501,9 +520,8 @@ private fun OfficialYouTubeIframePlayer(
                 WebView(ctx).apply {
                     webViewRef = this
                     setBackgroundColor(Color.BLACK)
-                    isFocusable = false
-                    isFocusableInTouchMode = false
-                    // Force true 1920x1080 viewport scale on 2x density Android TVs so YouTube serves 1080p!
+                    isFocusable = youtubeInteractiveMode
+                    isFocusableInTouchMode = youtubeInteractiveMode
                     val density = ctx.resources.displayMetrics.density
                     if (density >= 1.5f) {
                         setInitialScale((100f / density).toInt().coerceIn(45, 100))
@@ -525,12 +543,44 @@ private fun OfficialYouTubeIframePlayer(
                         userAgentString =
                             "Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) 85.0.4183.93/6.5 TV Safari/537.36"
                     }
+                    addJavascriptInterface(
+                        object {
+                            @JavascriptInterface
+                            fun onInteractiveState(needed: Boolean) {
+                                post { onYoutubeInteractiveNeeded(needed) }
+                            }
+                        },
+                        "TvProYtBridge"
+                    )
                     webChromeClient = WebChromeClient()
                     webViewClient = object : WebViewClient() {
                         override fun onPageFinished(view: WebView?, finishedUrl: String?) {
                             super.onPageFinished(view, finishedUrl)
                             isLoading = false
                             onPlaying()
+                            // Detect YouTube TV "Who's watching" / profile picker so remote OK/D-pad unlocks automatically
+                            view?.evaluateJavascript(
+                                """
+                                (function(){
+                                  if (window._tvproMon) clearInterval(window._tvproMon);
+                                  var lastState = null;
+                                  window._tvproMon = setInterval(function(){
+                                    try {
+                                      var v = document.querySelector('video');
+                                      var playing = v && v.readyState >= 2 && !v.paused && v.videoWidth > 0;
+                                      var hasPicker = !!document.querySelector('ytlr-who-is-watching, ytlr-select-account-renderer, [idomkey="who_is_watching"]') ||
+                                        (document.body && /Kim izliyor|Who.?s watching|Hesap se/i.test(document.body.innerText || ''));
+                                      var need = !!hasPicker && !playing;
+                                      if (need !== lastState && window.TvProYtBridge) {
+                                        lastState = need;
+                                        window.TvProYtBridge.onInteractiveState(need);
+                                      }
+                                    } catch(_) {}
+                                  }, 650);
+                                })();
+                                """.trimIndent(),
+                                null
+                            )
                         }
 
                         override fun onReceivedError(

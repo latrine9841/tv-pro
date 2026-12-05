@@ -95,6 +95,8 @@ class MainActivity : ComponentActivity() {
                             onCycleVideoQuality = { viewModel.cycleVideoQuality() },
                             onCyclePictureMode = { viewModel.cyclePictureMode() },
                             onCycleAspectRatio = { viewModel.cycleAspectRatio() },
+                            onYoutubeInteractiveNeeded = { viewModel.setYoutubeInteractiveMode(it) },
+                            onToggleYoutubeInteractive = { viewModel.setYoutubeInteractiveMode(true) },
                             onPrevChannel = { viewModel.prevChannel() },
                             onNextChannel = { viewModel.nextChannel() },
                             onOpenChannelDrawer = { viewModel.toggleChannelDrawer(true) },
@@ -139,6 +141,7 @@ class MainActivity : ComponentActivity() {
                             onRefreshEpg = { viewModel.refreshEpg() },
                             onSyncOpenTr = { viewModel.syncOpenTurkishM3u() },
                             onResetDefaults = { viewModel.resetDefaults() },
+                            onYoutubeSessionChanged = { viewModel.setYouTubeSignedIn(it) },
                             onShowToast = { viewModel.showToast(it) }
                         )
                     }
@@ -319,6 +322,13 @@ class MainActivity : ComponentActivity() {
                 if (state.showQuickControls) {
                     if (keyCode == KeyEvent.KEYCODE_BACK) {
                         viewModel.toggleQuickControls(false)
+                        return true
+                    }
+                    return super.dispatchKeyEvent(event)
+                } else if (state.youtubeInteractiveMode) {
+                    // Let DPAD & OK reach the YouTube TV profile picker WebView!
+                    if (keyCode == KeyEvent.KEYCODE_BACK) {
+                        viewModel.setYoutubeInteractiveMode(false)
                         return true
                     }
                     return super.dispatchKeyEvent(event)
