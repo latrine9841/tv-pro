@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "2.2.1",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.2.1/TV-PRO.apk",
-  "releaseNotes": "• Basılı tutma menüsünde otomatik ilk seçeneğe tıklama (Sabitle) hatası düzeltildi\n• Fast-Zap ExoPlayer: kanallar çok daha hızlı açılır (600ms başlangıç tamponu)\n• Erişilebilirlik servisi kararlılık iyileştirmesi + TV PRO İzin/Pil Ayarı kısayolu"
+  "versionCode": 6,
+  "versionName": "2.2.2",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.2.2/TV-PRO.apk",
+  "releaseNotes": "• REQUEST_DELETE_PACKAGES izni eklendi: TV'den uygulama kaldırma/silme artık çalışır\n• Basılı tutma menüsü sadece taze OK basışında tetiklenir (asla otomatik sabitleme yapmaz)\n• Launcher üst barına 'Düzenle' modu butonu eklendi\n• Erişilebilirlik Servisinden Google TV'nin kapattığı tuş-dinleme bayrağı kaldırıldı"
 }

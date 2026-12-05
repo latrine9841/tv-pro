@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.OpenWith
@@ -97,6 +98,7 @@ fun DashboardScreen(
     val theme = remember(state.settings.launcherTheme) { LauncherThemes.byId(state.settings.launcherTheme) }
     val bgBrush = remember(state.settings.launcherTheme) { LauncherThemes.backgroundBrush(state.settings.launcherTheme) }
     var clockText by remember { mutableStateOf("") }
+    var editMode by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         try {
@@ -156,6 +158,11 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         FocusablePillButton("Canlı TV", Icons.Default.LiveTv, onClick = onReturnToPlayer)
+                        FocusablePillButton(
+                            text = if (editMode) "Düzenle: AÇIK" else "Düzenle",
+                            icon = Icons.Default.Edit,
+                            onClick = { editMode = !editMode }
+                        )
                         FocusablePillButton("Ayarlar", Icons.Default.Settings, onClick = onOpenSettings)
                         Spacer(Modifier.width(6.dp))
                         Text(
@@ -182,7 +189,7 @@ fun DashboardScreen(
                                 isPrimary = idx == 0,
                                 isMoving = isMoving,
                                 accent = theme.accent,
-                                onClick = { onSelectChannel(ch) },
+                                onClick = { if (editMode) onLongPressChannel(ch) else onSelectChannel(ch) },
                                 onLongClick = { onLongPressChannel(ch) },
                                 modifier = if (idx == 0) Modifier.focusRequester(firstFocus) else Modifier
                             )
@@ -204,7 +211,7 @@ fun DashboardScreen(
                                 iconBitmap = state.appIcons[app.packageName],
                                 isMoving = isMoving,
                                 accent = theme.accent,
-                                onClick = { onLaunchApp(app.packageName) },
+                                onClick = { if (editMode) onLongPressApp(app) else onLaunchApp(app.packageName) },
                                 onLongClick = { onLongPressApp(app) }
                             )
                         }
@@ -225,7 +232,7 @@ fun DashboardScreen(
                                     channel = ch,
                                     isMoving = isMoving,
                                     accent = theme.accent,
-                                    onClick = { onSelectChannel(ch) },
+                                    onClick = { if (editMode) onLongPressChannel(ch) else onSelectChannel(ch) },
                                     onLongClick = { onLongPressChannel(ch) }
                                 )
                             }
@@ -782,6 +789,7 @@ private fun ContextMenuAction(
 ) {
     var focused by remember { mutableStateOf(false) }
 
+    // Only trigger on a FRESH ACTION_DOWN (repeatCount == 0) so releasing a long-pressed OK NEVER auto-clicks!
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -794,8 +802,20 @@ private fun ContextMenuAction(
                 }
             )
             .onFocusChanged { focused = it.isFocused }
+            .onPreviewKeyEvent { keyEvent ->
+                val native = keyEvent.nativeKeyEvent
+                val isOk = native.keyCode == AndroidKeyEvent.KEYCODE_DPAD_CENTER ||
+                    native.keyCode == AndroidKeyEvent.KEYCODE_ENTER
+                if (isOk) {
+                    if (native.action == AndroidKeyEvent.ACTION_DOWN && native.repeatCount == 0) {
+                        onClick()
+                    }
+                    true // Consume repeats and ACTION_UP from prior long-press!
+                } else {
+                    false
+                }
+            }
             .focusable()
-            .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
