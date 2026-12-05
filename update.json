@@ -1,6 +1,6 @@
 {
-  "versionCode": 30,
-  "versionName": "2.6.0",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.6.0/TV-PRO.apk",
-  "releaseNotes": "• YouTube canlı yayınları artık açık kaynak NewPipeExtractor ile çözülüp doğrudan kendi ExoPlayer oynatıcımızda açılır (reklamsız, profil seçimsiz, tam ekran ve hızlı)"
+  "versionCode": 31,
+  "versionName": "2.6.1",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.6.1/TV-PRO.apk",
+  "releaseNotes": "• YouTube/CNN Türk açılırken oluşan çökme düzeltildi (NewPipeExtractor R8 kuralları + güvenli hata yakalama)"
 }

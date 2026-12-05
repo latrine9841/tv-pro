@@ -154,7 +154,7 @@ object StreamResolver {
             val info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$videoId")
             info.hlsUrl?.takeIf { it.isNotBlank() }
                 ?: info.dashMpdUrl?.takeIf { it.isNotBlank() }
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             null
         }
     }
@@ -203,7 +203,7 @@ object StreamResolver {
                     }
                     ResolvedYouTube.Unavailable
                 }
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
                 ResolvedYouTube.Unavailable
             }
         }
