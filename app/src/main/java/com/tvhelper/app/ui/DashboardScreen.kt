@@ -57,11 +57,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.tvhelper.app.model.Channel
 import com.tvhelper.app.model.ChannelEpgInfo
 import com.tvhelper.app.model.InstalledAppInfo
@@ -241,25 +243,6 @@ fun DashboardScreen(
                 }
             }
 
-            // ROW 4: TÜM KANALLAR
-            item(key = "all_row") {
-                Column {
-                    SectionHeader(title = "Tüm Kanallar", accent = theme.accent)
-                    Spacer(Modifier.height(12.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        items(state.visibleChannels, key = { "all_${it.id}" }) { ch ->
-                            val isMoving = (state.movingTarget as? MovingTarget.ChannelItem)?.channelId == ch.id
-                            ChannelTile(
-                                channel = ch,
-                                isMoving = isMoving,
-                                accent = theme.accent,
-                                onClick = { onSelectChannel(ch) },
-                                onLongClick = { onLongPressChannel(ch) }
-                            )
-                        }
-                    }
-                }
-            }
         }
 
         // Live Move Mode Top Banner
@@ -596,8 +579,16 @@ fun ChannelLogoBadge(channel: Channel, sizeDp: Int) {
             )
         }
         if (channel.logoUrl.isNotBlank()) {
+            val ctx = LocalContext.current
+            val req = remember(channel.logoUrl) {
+                ImageRequest.Builder(ctx)
+                    .data(channel.logoUrl)
+                    .size(128, 128)
+                    .crossfade(false)
+                    .build()
+            }
             AsyncImage(
-                model = channel.logoUrl,
+                model = req,
                 contentDescription = channel.name,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier

@@ -112,7 +112,7 @@ object DefaultChannels {
             logoUrl = "$LOGO_CDN/kanal-7-tr.png",
             epgId = "Kanal7.tr",
             sources = listOf(
-                StreamSource("https://kanal7.blutv.com/blutv_kanal7_live/live.m3u8", StreamType.HLS, "720p HLS"),
+                StreamSource("https://livetv.radyotvonline.net/kanal7live/kanal7avr/playlist.m3u8", StreamType.HLS, "720p HLS"),
                 StreamSource("https://www.youtube.com/@kanal7/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             )
         ),
@@ -128,14 +128,14 @@ object DefaultChannels {
             )
         ),
         Channel(
-            id = "beyaztv",
+            id = "cnbce",
             number = 10,
-            name = "Beyaz TV",
+            name = "CNBC-e",
             category = "Ulusal",
-            logoUrl = "$LOGO_CDN/beyaz-tv-tr.png",
-            epgId = "BeyazTV.tr",
+            logoUrl = "$LOGO_CDN/cnbc-e-tr.png",
+            epgId = "CNBCe.tr",
             sources = listOf(
-                StreamSource("https://mn-nl.mncdn.com/blutv_beyaztv2/live.m3u8", StreamType.HLS, "720p HLS")
+                StreamSource("https://hnpsechtsc.turknet.ercdn.net/xpnvudnlsv/cnbc-e/cnbc-e.m3u8", StreamType.HLS, "1080p HLS")
             )
         ),
         Channel(
@@ -148,18 +148,6 @@ object DefaultChannels {
             sources = listOf(
                 StreamSource("https://tv-trt2.medya.trt.com.tr/master.m3u8", StreamType.HLS, "TRT HLS"),
                 StreamSource("https://www.youtube.com/@trt2/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
-            )
-        ),
-        Channel(
-            id = "tv360",
-            number = 12,
-            name = "360",
-            category = "Ulusal",
-            logoUrl = "$LOGO_CDN/360-tr.png",
-            epgId = "360.tr",
-            sources = listOf(
-                StreamSource("https://turkmedya-live.ercdn.net/tv360/tv360.m3u8", StreamType.HLS, "720p HLS"),
-                StreamSource("https://www.youtube.com/@tv360comtr/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             )
         ),
 
@@ -262,25 +250,14 @@ object DefaultChannels {
             )
         ),
         Channel(
-            id = "tv24",
+            id = "tgrthaber",
             number = 21,
-            name = "24 TV",
+            name = "TGRT Haber",
             category = "Haber",
-            logoUrl = "$LOGO_CDN/24-tr.png",
-            epgId = "24TV.tr",
+            logoUrl = "$LOGO_CDN/tgrt-haber-tr.png",
+            epgId = "TGRTHaber.tr",
             sources = listOf(
-                StreamSource("https://turkmedya-live.ercdn.net/tv24/tv24.m3u8", StreamType.HLS, "720p HLS")
-            )
-        ),
-        Channel(
-            id = "bloomberght",
-            number = 22,
-            name = "Bloomberg HT",
-            category = "Haber",
-            logoUrl = "$LOGO_CDN/bloomberg-ht-tr.png",
-            epgId = "BloombergHT.tr",
-            sources = listOf(
-                StreamSource("https://www.youtube.com/@BloombergHT/live", StreamType.YOUTUBE_LIVE, "YouTube HLS")
+                StreamSource("https://canli.tgrthaber.com/tgrt.m3u8", StreamType.HLS, "720p HLS")
             )
         ),
         Channel(
@@ -386,13 +363,48 @@ object DefaultChannels {
         ),
         Channel(
             id = "minikacocuk",
-            number = 31,
+            number = 29,
             name = "Minika Çocuk",
             category = "Çocuk",
             logoUrl = "$LOGO_CDN/minika-cocuk-tr.png",
             epgId = "MinikaCocuk.tr",
             sources = listOf(
                 StreamSource("https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/minikago_cocuk/minikago_cocuk.m3u8", StreamType.HLS, "720p HLS")
+            )
+        ),
+
+        // --- MÜZİK ---
+        Channel(
+            id = "trtmuzik",
+            number = 30,
+            name = "TRT Müzik",
+            category = "Müzik",
+            logoUrl = "$LOGO_CDN/trt-muzik-tr.png",
+            epgId = "TRTMuzik.tr",
+            sources = listOf(
+                StreamSource("https://tv-trtmuzik.medya.trt.com.tr/master.m3u8", StreamType.HLS, "720p HLS")
+            )
+        ),
+        Channel(
+            id = "kralpop",
+            number = 31,
+            name = "Kral Pop TV",
+            category = "Müzik",
+            logoUrl = "$LOGO_CDN/kral-pop-tr.png",
+            epgId = "KralPopTV.tr",
+            sources = listOf(
+                StreamSource("https://dogus-live.daioncdn.net/kralpoptv/playlist.m3u8", StreamType.HLS, "720p HLS")
+            )
+        ),
+        Channel(
+            id = "powerturk",
+            number = 32,
+            name = "PowerTürk TV",
+            category = "Müzik",
+            logoUrl = "$LOGO_CDN/power-turk-tr.png",
+            epgId = "PowerTurkTV.tr",
+            sources = listOf(
+                StreamSource("https://live.artidijitalmedya.com/artidijital_powerturktv/powerturktv/playlist.m3u8", StreamType.HLS, "720p HLS")
             )
         )
     )
