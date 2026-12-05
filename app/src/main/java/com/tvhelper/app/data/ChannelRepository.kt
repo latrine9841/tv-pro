@@ -56,9 +56,13 @@ class ChannelRepository(private val context: Context) {
                     }
                     val firstUrl = ch.sources.firstOrNull()?.url.orEmpty()
                     val needsStreamUpgrade =
-                        firstUrl.contains("youtube.com") ||
+                        firstUrl.contains("youtube.com") && ch.id != "haberglobal" && ch.id != "bloomberght" && ch.id != "tv100" && ch.id != "ulketv" ||
                             firstUrl.contains("ciner-live.daioncdn.net") ||
                             firstUrl.contains("turkmedya-live.ercdn.net") ||
+                            firstUrl == "https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/showtv/showtv_1080p.m3u8" ||
+                            firstUrl == "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_720p.m3u8" ||
+                            firstUrl == "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_1080p.m3u8" ||
+                            firstUrl == "https://tv.ensonhaber.com/haberglobal/haberglobal.m3u8" ||
                             firstUrl == "https://kanal7.blutv.com/blutv_kanal7_live/live.m3u8" ||
                             firstUrl == "https://demiroren-live.daioncdn.net/kanald/kanald.m3u8" ||
                             firstUrl == "https://dogus-live.daioncdn.net/startv/startv.m3u8" ||

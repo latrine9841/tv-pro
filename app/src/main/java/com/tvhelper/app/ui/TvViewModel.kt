@@ -160,10 +160,14 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
             AppScreen.DASHBOARD
         }
 
+        val savedSourceIdx = startChannel?.let { ch ->
+            settings.preferredSourceByChannel[ch.id]?.coerceIn(0, (ch.sources.size - 1).coerceAtLeast(0))
+        } ?: 0
+
         _uiState.update {
             buildDerivedState(it, channels, settings, apps, startChannel).copy(
                 screen = startScreen,
-                activeSourceIndex = 0,
+                activeSourceIndex = savedSourceIdx,
                 showInfoBar = true
             )
         }
@@ -447,10 +451,12 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
 
     fun playChannel(channel: Channel) {
         val updatedSettings = channelRepo.recordWatchedChannel(channel.id)
+        val savedSourceIdx = updatedSettings.preferredSourceByChannel[channel.id]
+            ?.coerceIn(0, (channel.sources.size - 1).coerceAtLeast(0)) ?: 0
         _uiState.update {
             buildDerivedState(it, it.channels, updatedSettings, it.installedApps, channel).copy(
                 screen = AppScreen.PLAYER,
-                activeSourceIndex = 0,
+                activeSourceIndex = savedSourceIdx,
                 playerStatus = PlayerStatus.LOADING,
                 playerMessage = null,
                 showChannelDrawer = false,
@@ -498,7 +504,16 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun onAutoFailover(nextIndex: Int) {
-        _uiState.update { it.copy(activeSourceIndex = nextIndex, showInfoBar = true) }
+        val ch = _uiState.value.currentChannel
+        if (ch != null) {
+            val updatedSettings = _uiState.value.settings.copy(
+                preferredSourceByChannel = _uiState.value.settings.preferredSourceByChannel + (ch.id to nextIndex)
+            )
+            channelRepo.saveSettings(updatedSettings)
+            _uiState.update { it.copy(settings = updatedSettings, activeSourceIndex = nextIndex, showInfoBar = true) }
+        } else {
+            _uiState.update { it.copy(activeSourceIndex = nextIndex, showInfoBar = true) }
+        }
         scheduleHideInfoBar()
     }
 
@@ -558,14 +573,20 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         val next = (_uiState.value.activeSourceIndex + 1) % ch.sources.size
+        val updatedSettings = _uiState.value.settings.copy(
+            preferredSourceByChannel = _uiState.value.settings.preferredSourceByChannel + (ch.id to next)
+        )
+        channelRepo.saveSettings(updatedSettings)
         _uiState.update {
             it.copy(
+                settings = updatedSettings,
                 activeSourceIndex = next,
                 playerStatus = PlayerStatus.LOADING,
-                playerMessage = "Kaynak değiştirildi: ${ch.sources[next].label}",
+                playerMessage = "Kaynak kaydedildi: ${ch.sources[next].label}",
                 showInfoBar = true
             )
         }
+        showToast("${ch.name} → ${ch.sources[next].label} kaydedildi")
         scheduleHideInfoBar()
     }
 
