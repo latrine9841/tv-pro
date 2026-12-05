@@ -3,6 +3,7 @@ package com.tvhelper.app.player
 import android.annotation.SuppressLint
 import android.graphics.Color
 import android.view.KeyEvent
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
@@ -12,6 +13,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -480,9 +482,11 @@ private fun OfficialYouTubeIframePlayer(
 ) {
     var isLoading by remember(videoId) { mutableStateOf(true) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
+    var customFullscreenView by remember { mutableStateOf<View?>(null) }
+    var customViewCallback by remember { mutableStateOf<WebChromeClient.CustomViewCallback?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val ytWatchUrl = remember(videoId) {
-        "https://www.youtube.com/watch?v=$videoId"
+        "https://m.youtube.com/watch?v=$videoId"
     }
 
     LaunchedEffect(videoId) {
@@ -530,6 +534,12 @@ private fun OfficialYouTubeIframePlayer(
     DisposableEffect(Unit) {
         onDispose {
             onYoutubeInteractiveNeeded(false)
+            try {
+                customViewCallback?.onCustomViewHidden()
+            } catch (_: Exception) {
+            }
+            customFullscreenView = null
+            customViewCallback = null
             webViewRef?.apply {
                 onPause()
                 loadUrl("about:blank")
@@ -567,7 +577,7 @@ private fun OfficialYouTubeIframePlayer(
                         loadWithOverviewMode = true
                         useWideViewPort = true
                         userAgentString =
-                            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
+                            "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36"
                     }
                     addJavascriptInterface(
                         object {
@@ -581,12 +591,28 @@ private fun OfficialYouTubeIframePlayer(
 
                             @JavascriptInterface
                             fun onEmbedError() {
-                                post { onError("YouTube embed oynatılamadı") }
+                                post { onError("YouTube oynatılamadı") }
                             }
                         },
                         "TvProYtBridge"
                     )
-                    webChromeClient = WebChromeClient()
+                    webChromeClient = object : WebChromeClient() {
+                        override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
+                            if (view == null) {
+                                callback?.onCustomViewHidden()
+                                return
+                            }
+                            customViewCallback?.onCustomViewHidden()
+                            customFullscreenView = view
+                            customViewCallback = callback
+                        }
+
+                        override fun onHideCustomView() {
+                            customFullscreenView = null
+                            customViewCallback?.onCustomViewHidden()
+                            customViewCallback = null
+                        }
+                    }
                     webViewClient = object : WebViewClient() {
                         override fun onPageFinished(view: WebView?, finishedUrl: String?) {
                             super.onPageFinished(view, finishedUrl)
@@ -600,9 +626,9 @@ private fun OfficialYouTubeIframePlayer(
                                     st.id = 'tvpro-fs-css';
                                     st.innerHTML = [
                                       'html,body{background:#000!important;overflow:hidden!important;margin:0!important;padding:0!important;width:100vw!important;height:100vh!important;}',
-                                      '#masthead-container,#secondary,#below,#related,#comments,#chat,ytd-mini-guide-renderer,tp-yt-app-drawer,.ytp-chrome-top,.ytp-show-cards-title,.ytp-chrome-bottom,.ytp-gradient-top,.ytp-gradient-bottom{display:none!important;opacity:0!important;}',
-                                      'ytd-app,ytd-page-manager,ytd-watch-flexy,#columns,#primary,#primary-inner,#player,#player-container-outer,#player-container-inner,#player-container,#ytd-player,#container.ytd-player,.html5-video-player{position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;max-width:100vw!important;max-height:100vh!important;min-width:100vw!important;min-height:100vh!important;margin:0!important;padding:0!important;transform:none!important;contain:none!important;background:#000!important;z-index:2147483640!important;}',
-                                      '.html5-video-container,video.html5-main-video{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;object-fit:contain!important;background:#000!important;z-index:2147483647!important;}'
+                                      'ytm-mobile-topbar-renderer,ytm-item-section-renderer,.related-chips-slot-wrapper,.watch-below-the-player,#header-bar,.ytp-chrome-top,.ytp-chrome-bottom,.player-controls-content{display:none!important;opacity:0!important;}',
+                                      '.player-container,#player-container-id,#player,ytm-player,.html5-video-player{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;max-width:100vw!important;max-height:100vh!important;margin:0!important;padding:0!important;background:#000!important;z-index:2147483640!important;}',
+                                      'video.html5-main-video{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;object-fit:contain!important;background:#000!important;z-index:2147483647!important;}'
                                     ].join(' ');
                                     document.head.appendChild(st);
                                   }
@@ -614,23 +640,21 @@ private fun OfficialYouTubeIframePlayer(
                                       var v = document.querySelector('video');
                                       if (v) {
                                         if (v.muted) v.muted = false;
-                                        v.style.setProperty('width', '100vw', 'important');
-                                        v.style.setProperty('height', '100vh', 'important');
-                                        v.style.setProperty('left', '0px', 'important');
-                                        v.style.setProperty('top', '0px', 'important');
                                         if (v.paused) {
-                                          var playBtn = document.querySelector('.ytp-large-play-button, .ytp-play-button');
+                                          var playBtn = document.querySelector('.ytp-large-play-button, .ytp-play-button, button[aria-label*="Play"], button[aria-label*="Oynat"]');
                                           if (playBtn) playBtn.click();
                                           else v.play().catch(function(){});
                                         }
+                                        var fsBtn = document.querySelector('.fullscreen-icon, .ytp-fullscreen-button');
+                                        if (fsBtn && tries <= 4) { try { fsBtn.click(); } catch(_) {} }
                                         if (!v.paused && v.videoWidth > 0) {
                                           if (window.TvProYtBridge) window.TvProYtBridge.onEmbedReady();
                                           clearInterval(window._tvproWatchMon);
                                         }
                                       }
-                                      if (tries > 30) clearInterval(window._tvproWatchMon);
+                                      if (tries > 25) clearInterval(window._tvproWatchMon);
                                     } catch(_) {}
-                                  }, 400);
+                                  }, 350);
                                 })();
                                 """.trimIndent(),
                                 null
@@ -659,6 +683,35 @@ private fun OfficialYouTubeIframePlayer(
             },
             modifier = Modifier.fillMaxSize()
         )
+
+        if (customFullscreenView != null) {
+            AndroidView(
+                factory = { ctx ->
+                    FrameLayout(ctx).apply {
+                        setBackgroundColor(Color.BLACK)
+                        layoutParams = ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT
+                        )
+                    }
+                },
+                update = { container ->
+                    val fsView = customFullscreenView
+                    container.removeAllViews()
+                    if (fsView != null) {
+                        (fsView.parent as? ViewGroup)?.removeView(fsView)
+                        container.addView(
+                            fsView,
+                            FrameLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT
+                            )
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
 
         if (isLoading) {
             LoadingIndicatorOverlay("YouTube HD açılıyor...")

@@ -15,14 +15,6 @@ import okhttp3.ConnectionPool
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.downloader.Downloader
-import org.schabi.newpipe.extractor.downloader.Request as NpRequest
-import org.schabi.newpipe.extractor.downloader.Response as NpResponse
-import org.schabi.newpipe.extractor.localization.Localization
-import org.schabi.newpipe.extractor.stream.StreamInfo
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
@@ -109,56 +101,6 @@ object StreamResolver {
         return if (System.currentTimeMillis() < entry.expiresAtMs) entry.result else null
     }
 
-    @Volatile
-    private var newPipeInitialized = false
-
-    private fun ensureNewPipeInit() {
-        if (newPipeInitialized) return
-        synchronized(this) {
-            if (newPipeInitialized) return
-            val downloader = object : Downloader() {
-                override fun execute(request: NpRequest): NpResponse {
-                    val reqBuilder = Request.Builder().url(request.url())
-                    request.headers().forEach { (k, vals) ->
-                        vals.forEach { v -> reqBuilder.addHeader(k, v) }
-                    }
-                    val method = request.httpMethod()
-                    val bodyBytes = request.dataToSend()
-                    when {
-                        method.equals("POST", ignoreCase = true) -> {
-                            reqBuilder.post((bodyBytes ?: ByteArray(0)).toRequestBody(null))
-                        }
-                        method.equals("HEAD", ignoreCase = true) -> reqBuilder.head()
-                        else -> reqBuilder.get()
-                    }
-                    sharedClient.newCall(reqBuilder.build()).execute().use { resp ->
-                        val respBody = resp.body?.string().orEmpty()
-                        return NpResponse(
-                            resp.code,
-                            resp.message,
-                            resp.headers.toMultimap(),
-                            respBody,
-                            resp.request.url.toString()
-                        )
-                    }
-                }
-            }
-            NewPipe.init(downloader, Localization("tr", "TR"))
-            newPipeInitialized = true
-        }
-    }
-
-    private fun extractYouTubeHlsViaNewPipe(videoId: String): String? {
-        return try {
-            ensureNewPipeInit()
-            val info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$videoId")
-            info.hlsUrl?.takeIf { it.isNotBlank() }
-                ?: info.dashMpdUrl?.takeIf { it.isNotBlank() }
-        } catch (_: Throwable) {
-            null
-        }
-    }
-
     suspend fun resolveYouTubeLive(url: String, forceRefresh: Boolean = false): ResolvedYouTube =
         withContext(Dispatchers.IO) {
             if (!forceRefresh) {
@@ -167,9 +109,7 @@ object StreamResolver {
             try {
                 val directMatch = directVidRegex.find(url)
                 if (directMatch != null && !url.contains("/@")) {
-                    val vid = directMatch.groupValues[1]
-                    val hls = extractYouTubeHlsViaNewPipe(vid)
-                    val res = if (hls != null) ResolvedYouTube.DirectHls(hls) else ResolvedYouTube.EmbedVideo(vid)
+                    val res = ResolvedYouTube.EmbedVideo(directMatch.groupValues[1])
                     youtubeCache[url] = CachedYouTubeEntry(res, System.currentTimeMillis() + CACHE_TTL_MS)
                     return@withContext res
                 }
@@ -196,8 +136,7 @@ object StreamResolver {
 
                     val canonVid = canonicalVidRegex.find(html)?.groupValues?.get(1)
                     if (canonVid != null) {
-                        val hls = extractYouTubeHlsViaNewPipe(canonVid)
-                        val res = if (hls != null) ResolvedYouTube.DirectHls(hls) else ResolvedYouTube.EmbedVideo(canonVid)
+                        val res = ResolvedYouTube.EmbedVideo(canonVid)
                         youtubeCache[url] = CachedYouTubeEntry(res, System.currentTimeMillis() + CACHE_TTL_MS)
                         return@withContext res
                     }
@@ -215,9 +154,7 @@ object StreamResolver {
                     if (getCachedYouTube(src.url) == null) {
                         val directMatch = directVidRegex.find(src.url)
                         if (directMatch != null && !src.url.contains("/@")) {
-                            val vid = directMatch.groupValues[1]
-                            val hls = extractYouTubeHlsViaNewPipe(vid)
-                            val res = if (hls != null) ResolvedYouTube.DirectHls(hls) else ResolvedYouTube.EmbedVideo(vid)
+                            val res = ResolvedYouTube.EmbedVideo(directMatch.groupValues[1])
                             youtubeCache[src.url] = CachedYouTubeEntry(res, System.currentTimeMillis() + CACHE_TTL_MS)
                         }
                     }

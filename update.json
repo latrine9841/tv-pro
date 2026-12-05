@@ -1,6 +1,6 @@
 {
-  "versionCode": 31,
-  "versionName": "2.6.1",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.6.1/TV-PRO.apk",
-  "releaseNotes": "• YouTube/CNN Türk açılırken oluşan çökme düzeltildi (NewPipeExtractor R8 kuralları + güvenli hata yakalama)"
+  "versionCode": 32,
+  "versionName": "2.6.2",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.6.2/TV-PRO.apk",
+  "releaseNotes": "• Resmi Hibrit Mimari: NewPipeExtractor kaldırıldı, WebChromeClient gerçek tam ekran (onShowCustomView) + hafif m.youtube.com oynatıcı eklendi\n• YouTube girişi gerçek CookieManager web oturumunu kullanır; Premium giriş yapıldığında reklamsız ve tam ekran çalışır"
 }

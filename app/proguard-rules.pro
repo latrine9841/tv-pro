@@ -25,16 +25,3 @@
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }
-
-# NewPipeExtractor & Rhino JS engine & transitive parsers
--keep class org.mozilla.javascript.** { *; }
--keep class org.mozilla.classfile.ClassFileWriter
--dontwarn org.mozilla.javascript.**
--dontwarn javax.script.**
--dontwarn jdk.dynalink.**
--dontwarn org.schabi.newpipe.extractor.**
--keep class org.schabi.newpipe.extractor.** { *; }
--keep class com.grack.nanojson.** { *; }
--dontwarn com.grack.nanojson.**
--keep class org.jsoup.** { *; }
--dontwarn org.jsoup.**
