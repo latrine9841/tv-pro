@@ -1,0 +1,10 @@
+*.iml
+.gradle/
+.idea/
+build/
+app/build/
+local.properties
+keystore/*.jks
+*.keystore
+TV-PRO.apk
+.DS_Store

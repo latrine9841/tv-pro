@@ -1,0 +1,273 @@
+package com.tvhelper.app.ui
+
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.tvhelper.app.BuildConfig
+import com.tvhelper.app.ui.theme.TvColors
+
+@Composable
+fun SettingsScreen(
+    state: TvUiState,
+    onBack: () -> Unit,
+    onToggleAutoBoot: (Boolean) -> Unit,
+    onToggleStartInPlayer: (Boolean) -> Unit,
+    onToggleAutoUpdates: (Boolean) -> Unit,
+    onCheckUpdate: () -> Unit,
+    onSyncCloud: () -> Unit,
+    onRefreshEpg: () -> Unit,
+    onSyncOpenTr: () -> Unit,
+    onResetDefaults: () -> Unit
+) {
+    val context = LocalContext.current
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(TvColors.Background)
+            .padding(horizontal = 44.dp, vertical = 26.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FocusablePillButton("Geri", Icons.AutoMirrored.Filled.ArrowBack, onClick = onBack)
+                Spacer(Modifier.width(18.dp))
+                Text(
+                    text = "TV PRO — Ayarlar, Sync ve Güncelleme",
+                    color = Color.White,
+                    fontSize = 23.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Text(
+                text = "TV PRO v${BuildConfig.VERSION_NAME}  •  Geliştirici: Efe",
+                color = TvColors.TextSecondary,
+                fontSize = 13.sp
+            )
+        }
+
+        Spacer(Modifier.height(22.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(26.dp)
+        ) {
+            // Left: QR Code & Mac/Windows/Phone Panel card
+            Column(
+                modifier = Modifier
+                    .width(340.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(TvColors.Surface)
+                    .border(1.dp, TvColors.AccentCyan.copy(alpha = 0.4f), RoundedCornerShape(20.dp))
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Mac / Windows / Telefon Paneli",
+                    color = TvColors.AccentCyan,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "Aynı Wi-Fi'dan bu adresi aç veya QR okut. GitHub repo adresini buradan girerek ücretsiz OTA güncelleme ve bulut sync'i aktif edebilirsin.",
+                    color = TvColors.TextSecondary,
+                    fontSize = 12.sp
+                )
+                Spacer(Modifier.height(14.dp))
+                if (state.qrBitmap != null) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color.White)
+                            .padding(8.dp)
+                    ) {
+                        Image(
+                            bitmap = state.qrBitmap.asImageBitmap(),
+                            contentDescription = "Wi-Fi Panel QR",
+                            modifier = Modifier.size(175.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = state.webPanelUrl,
+                    color = Color.White,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                if (state.settings.githubRepo.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "Bulut/OTA: ${state.settings.githubRepo}",
+                        color = TvColors.AccentCyan,
+                        fontSize = 12.sp
+                    )
+                }
+            }
+
+            // Right: Settings toggles & actions
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                SettingsToggleRow(
+                    title = "TV açılınca TV PRO otomatik başlasın",
+                    subtitle = "Televizyon açıldığında uygulama otomatik olarak ekrana gelir",
+                    checked = state.settings.autoStartOnBoot,
+                    onCheckedChange = onToggleAutoBoot
+                )
+
+                SettingsToggleRow(
+                    title = "Açılışta direkt son izlenen kanalı aç",
+                    subtitle = "Kapalıysa önce Son İzlenen 5 Kanal ve Uygulamalarım (Launcher) açılır",
+                    checked = state.settings.startInFullscreenPlayer,
+                    onCheckedChange = onToggleStartInPlayer
+                )
+
+                SettingsToggleRow(
+                    title = "Açılışta otomatik OTA güncelleme kontrolü",
+                    subtitle = "Yeni APK yayınlandığında USB gerekmeden ekranda güncelleme uyarısı çıkar",
+                    checked = state.settings.autoCheckUpdates,
+                    onCheckedChange = onToggleAutoUpdates
+                )
+
+                Spacer(Modifier.height(4.dp))
+
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FocusablePillButton(
+                        text = if (state.isCheckingUpdate) "Kontrol Ediliyor..." else "Güncelleme Kontrol Et (OTA)",
+                        icon = Icons.Default.SystemUpdate,
+                        onClick = onCheckUpdate
+                    )
+                    FocusablePillButton(
+                        text = if (state.isSyncingCloud) "Senkronize Ediliyor..." else "Buluttan Kanalları Çek",
+                        icon = Icons.Default.CloudSync,
+                        onClick = onSyncCloud
+                    )
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FocusablePillButton(
+                        text = "Varsayılan Launcher Seç",
+                        icon = Icons.Default.Home,
+                        onClick = {
+                            try {
+                                context.startActivity(
+                                    Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            } catch (_: Exception) {
+                            }
+                        }
+                    )
+                    FocusablePillButton(
+                        text = if (state.epgLoading) "EPG Güncelleniyor..." else "EPG Güncelle",
+                        icon = Icons.Default.Refresh,
+                        onClick = onRefreshEpg
+                    )
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FocusablePillButton(
+                        text = "Açık TR Listeyi Ekle",
+                        icon = Icons.Default.CloudDownload,
+                        onClick = onSyncOpenTr
+                    )
+                    FocusablePillButton(
+                        text = "Varsayılanlara Sıfırla",
+                        icon = Icons.Default.RestartAlt,
+                        onClick = onResetDefaults
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsToggleRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    var focused by remember { mutableStateOf(false) }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(TvColors.Surface)
+            .border(
+                width = if (focused) 2.dp else 1.dp,
+                color = if (focused) TvColors.AccentCyan else TvColors.BorderSubtle,
+                shape = RoundedCornerShape(14.dp)
+            )
+            .onFocusChanged { focused = it.isFocused }
+            .focusable()
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(2.dp))
+            Text(subtitle, color = TvColors.TextSecondary, fontSize = 11.sp)
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color(0xFF04101A),
+                checkedTrackColor = TvColors.AccentCyan
+            )
+        )
+    }
+}

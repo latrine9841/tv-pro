@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#070b16" />
+  <link rel="manifest" href="manifest.json" />
+  <title>TV PRO — Mac / Windows / Mobil Yönetim Paneli</title>
+  <style>
+    :root {
+      --bg: #070b16;
+      --card: #11182d;
+      --card-2: #18223d;
+      --accent: #00e5ff;
+      --red: #ff2e54;
+      --green: #10b981;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: rgba(255,255,255,0.09);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 56px;
+    }
+    header {
+      background: linear-gradient(135deg, #0d152a, #172546);
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; }
+    .badge { background: var(--red); color: #fff; font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 700; }
+    .status-pill {
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(16,185,129,0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16,185,129,0.35);
+    }
+    .status-pill.offline {
+      background: rgba(255,46,84,0.15);
+      color: #fda4af;
+      border-color: rgba(255,46,84,0.35);
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      padding: 12px 16px;
+      overflow-x: auto;
+      background: #0a1020;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 13px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .tab.active { background: var(--accent); color: #04101a; border-color: var(--accent); }
+    main { max-width: 960px; margin: 0 auto; padding: 16px; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    h2 { margin: 0 0 12px; font-size: 16px; color: var(--accent); }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, textarea, select {
+      width: 100%;
+      background: #090e1c;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+    .btn {
+      background: var(--accent);
+      color: #03111c;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-green { background: var(--green); color: #031a12; }
+    .btn-ghost { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .remote-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--card-2);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      border: 1px solid var(--border);
+      transition: border-color .15s, background .15s;
+    }
+    .list-item.draggable { cursor: grab; }
+    .list-item.drag-over { border-color: var(--accent); background: rgba(0,229,255,0.12); }
+    .drag-handle { color: var(--muted); font-size: 16px; margin-right: 6px; user-select: none; }
+    .item-title { font-weight: 700; font-size: 14px; }
+    .item-sub { font-size: 12px; color: var(--muted); word-break: break-all; }
+    .pill {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(0,229,255,0.16);
+      color: var(--accent);
+      margin-left: 6px;
+    }
+    .pill-side { background: rgba(255,46,84,0.2); color: #ff7a93; }
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(4,7,16,0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border: 1px solid var(--accent);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    #toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      border: 1px solid var(--accent);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+      z-index: 99;
+    }
+    footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">TV <span class="badge">PRO</span> <span style="font-size:13px;font-weight:500;color:#94a3b8;">Masaüstü &amp; Mobil Panel</span></div>
+    <div id="conn-status" class="status-pill">Bağlanıyor...</div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="openTab('channels', this)">Kanallar (Sürükle-Bırak)</button>
+    <button class="tab" onclick="openTab('remote', this)">Sanal Kumanda</button>
+    <button class="tab" onclick="openTab('sync', this)">Sync &amp; OTA Güncelleme</button>
+    <button class="tab" onclick="openTab('m3u', this)">M3U Yükle</button>
+    <button class="tab" onclick="openTab('apps', this)">Uygulamalarım</button>
+    <button class="tab" onclick="openTab('backup', this)">Yedek</button>
+  </div>
+
+  <main>
+    <!-- KANALLAR -->
+    <section id="tab-channels" class="section active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Yeni Kanal Ekle</h2>
+          <input id="ch-name" placeholder="Kanal Adı (ör. TRT 1)" />
+          <input id="ch-url" placeholder="Ana Yayın URL (HLS .m3u8 veya YouTube Canlı)" />
+          <input id="ch-backup" placeholder="Yedek Yayın URL (opsiyonel)" />
+          <select id="ch-cat">
+            <option value="Ulusal">Ulusal</option>
+            <option value="Haber">Haber</option>
+            <option value="Spor">Spor</option>
+            <option value="Belgesel">Belgesel</option>
+            <option value="Çocuk">Çocuk</option>
+            <option value="Müzik">Müzik</option>
+            <option value="Genel">Genel</option>
+          </select>
+          <input id="ch-logo" placeholder="Logo URL (opsiyonel)" />
+          <button class="btn" style="width:100%;" onclick="addChannel()">Kanalı Ekle &amp; Senkronize Et</button>
+        </div>
+
+        <div class="card">
+          <h2>Hızlı Sync İşlemleri</h2>
+          <p style="font-size:13px;color:#94a3b8;margin-top:0;">
+            Mac veya Windows'tan yaptığın her değişiklik aynı Wi-Fi'daki TV'ye anında işlenir. TV kapalıysa değişiklikleri GitHub buluta gönderip TV açıldığında otomatik çekmesini sağlayabilirsin.
+          </p>
+          <div class="row">
+            <button class="btn btn-green" onclick="pushChannelsToGithub()">GitHub Buluta Gönder</button>
+            <button class="btn btn-ghost" onclick="pullChannelsFromGithub()">GitHub Buluttan Çek</button>
+            <button class="btn btn-ghost" onclick="loadChannels()">Yenile</button>
+          </div>
+          <div style="margin-top:12px;">
+            <input id="ch-search" placeholder="Kanallarda ara..." oninput="renderChannels()" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+          <h2 style="margin:0;">Kanal Listesi (<span id="ch-count">0</span>)</h2>
+          <span style="font-size:12px;color:#94a3b8;">Sıralamak için kanalı sürükleyip bırakabilirsin</span>
+        </div>
+        <div id="channel-list"></div>
+      </div>
+    </section>
+
+    <!-- SANAL KUMANDA -->
+    <section id="tab-remote" class="section">
+      <div class="card">
+        <h2>TV Kontrolü</h2>
+        <div class="remote-grid">
+          <button class="btn" onclick="sendRemote('prev')">Önceki Kanal</button>
+          <button class="btn" onclick="sendRemote('next')">Sonraki Kanal</button>
+          <button class="btn btn-ghost" onclick="sendRemote('player')">Tam Ekran TV</button>
+          <button class="btn btn-ghost" onclick="sendRemote('dashboard')">Ana Ekran (Launcher)</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Tek Tıkla TV'de Aç</h2>
+        <div id="remote-channels"></div>
+      </div>
+    </section>
+
+    <!-- SYNC & OTA -->
+    <section id="tab-sync" class="section">
+      <div class="grid-2">
+        <div class="card">
+          <h2>TV Bağlantısı (Wi-Fi)</h2>
+          <label>TV IP Adresi (GitHub Pages PWA'dan bağlanıyorsan gir)</label>
+          <input id="tv-base-url" placeholder="http://192.168.1.50:8080 (TV'den açtıysan boş bırak)" />
+          <div class="row">
+            <button class="btn" onclick="saveTvUrl()">Bağlan &amp; Kaydet</button>
+            <button class="btn btn-ghost" onclick="triggerTvUpdateCheck()">TV'de Güncelleme Kontrol Et</button>
+            <button class="btn btn-ghost" onclick="triggerTvCloudSync()">TV'de Bulut Sync Başlat</button>
+          </div>
+          <div id="tv-version-info" style="margin-top:12px;font-size:13px;color:#94a3b8;"></div>
+        </div>
+
+        <div class="card">
+          <h2>Ücretsiz GitHub OTA &amp; Bulut Sync</h2>
+          <label>GitHub Repo (ör. efe/tv-pro)</label>
+          <input id="gh-repo" placeholder="kullaniciadi/tv-pro" />
+          <label>GitHub Personal Access Token (sadece Mac/Windows tarayıcında saklanır, buluta kanal yazmak için)</label>
+          <input id="gh-token" type="password" placeholder="ghp_... (opsiyonel)" />
+          <div class="row">
+            <button class="btn" onclick="saveSyncSettings()">Ayarları TV'ye ve Tarayıcıya Kaydet</button>
+          </div>
+          <p style="font-size:12px;color:#94a3b8;margin-top:10px;">
+            GitHub repo adını kaydettiğinde TV PRO her açılışta otomatik olarak <code>update.json</code> üzerinden yeni APK sürümlerini kontrol eder ve USB gerekmeden günceller.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- M3U YUKLE -->
+    <section id="tab-m3u" class="section">
+      <div class="card">
+        <h2>Linkten M3U İçe Aktar</h2>
+        <input id="m3u-url" placeholder="https://.../liste.m3u" />
+        <div class="row">
+          <button class="btn" onclick="importM3uUrl(false)">Mevcuta Ekle</button>
+          <button class="btn btn-ghost" onclick="importOpenTr()">Açık TR Ücretsiz Listeyi Ekle</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Dosyadan veya Metinden M3U Yükle</h2>
+        <input type="file" id="m3u-file" accept=".m3u,.m3u8,.txt" onchange="loadM3uFile(this)" />
+        <textarea id="m3u-text" rows="5" placeholder="#EXTM3U içeriğini buraya yapıştır..."></textarea>
+        <button class="btn" style="width:100%;" onclick="importM3uText()">M3U İçeriğini Ekle</button>
+      </div>
+    </section>
+
+    <!-- UYGULAMALARIM -->
+    <section id="tab-apps" class="section">
+      <div class="card">
+        <h2>TV'deki Tüm Uygulamalar (Sideload Dahil)</h2>
+        <div style="font-size:12px;color:#94a3b8;margin-bottom:10px;">
+          Ana ekranda görünmeyen APK'ları buradan tek tıkla TV'de açabilir, üste sabitleyebilir veya gizleyebilirsin.
+        </div>
+        <div id="app-list"></div>
+      </div>
+    </section>
+
+    <!-- YEDEK -->
+    <section id="tab-backup" class="section">
+      <div class="card">
+        <h2>Dışa Aktar</h2>
+        <div class="row">
+          <button class="btn" onclick="downloadExport('/api/export/json')">JSON Yedek İndir</button>
+          <button class="btn btn-ghost" onclick="downloadExport('/api/export/m3u')">M3U Olarak İndir</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>JSON Yedek Geri Yükle</h2>
+        <input type="file" accept=".json" onchange="restoreJsonFile(this)" />
+      </div>
+    </section>
+  </main>
+
+  <!-- KANAL DUZENLEME MODALI -->
+  <div id="edit-modal" class="modal-bg">
+    <div class="modal">
+      <h2>Kanalı Düzenle</h2>
+      <input type="hidden" id="edit-id" />
+      <label>Kanal Adı</label>
+      <input id="edit-name" />
+      <label>Kategori</label>
+      <input id="edit-cat" />
+      <label>Ana Yayın URL</label>
+      <input id="edit-url" />
+      <label>Yedek Yayın URL (opsiyonel)</label>
+      <input id="edit-backup" />
+      <label>Logo URL (opsiyonel)</label>
+      <input id="edit-logo" />
+      <div class="row" style="justify-content:flex-end;margin-top:8px;">
+        <button class="btn btn-ghost" onclick="closeEditModal()">İptal</button>
+        <button class="btn" onclick="saveChannelEdit()">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>TV PRO — Geliştirici: Efe</footer>
+  <div id="toast"></div>
+
+  <script>
+    let allChannels = [];
+    let dragSrcId = null;
+
+    function getBaseUrl() {
+      const saved = (localStorage.getItem('tvpro_tv_url') || '').trim().replace(/\/$/, '');
+      if (saved) return saved;
+      // If hosted on TV itself (same origin), use empty prefix
+      if (location.port === '8080' || location.hostname.startsWith('192.168.') || location.hostname.startsWith('10.')) {
+        return '';
+      }
+      return '';
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.style.display = 'none', 2800);
+    }
+
+    function openTab(name, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+      if (name === 'apps') loadApps();
+      if (name === 'channels' || name === 'remote') loadChannels();
+      if (name === 'sync') loadStatus();
+    }
+
+    async function api(path, body) {
+      const base = getBaseUrl();
+      const opts = body !== undefined
+        ? { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) }
+        : {};
+      const r = await fetch(base + path, opts);
+      return await r.json();
+    }
+
+    async function loadStatus() {
+      document.getElementById('tv-base-url').value = localStorage.getItem('tvpro_tv_url') || '';
+      document.getElementById('gh-token').value = localStorage.getItem('tvpro_gh_token') || '';
+      const savedRepo = localStorage.getItem('tvpro_gh_repo') || '';
+      if (savedRepo) document.getElementById('gh-repo').value = savedRepo;
+
+      const badge = document.getElementById('conn-status');
+      try {
+        const st = await api('/api/status');
+        badge.textContent = `TV Bağlı • v${st.versionName}`;
+        badge.classList.remove('offline');
+        if (st.githubRepo) {
+          document.getElementById('gh-repo').value = st.githubRepo;
+          localStorage.setItem('tvpro_gh_repo', st.githubRepo);
+        }
+        document.getElementById('tv-version-info').textContent =
+          `Kurulu Sürüm: TV PRO v${st.versionName} (Kod: ${st.versionCode}) • ${st.channelCount} kanal`;
+      } catch (e) {
+        badge.textContent = 'TV Çevrimdışı (Bulut Modu)';
+        badge.classList.add('offline');
+      }
+    }
+
+    function saveTvUrl() {
+      const url = document.getElementById('tv-base-url').value.trim().replace(/\/$/, '');
+      localStorage.setItem('tvpro_tv_url', url);
+      toast('TV adresi kaydedildi, bağlanılıyor...');
+      loadStatus();
+      loadChannels();
+    }
+
+    async function saveSyncSettings() {
+      const repo = document.getElementById('gh-repo').value.trim();
+      const token = document.getElementById('gh-token').value.trim();
+      localStorage.setItem('tvpro_gh_repo', repo);
+      if (token) localStorage.setItem('tvpro_gh_token', token);
+      try {
+        const res = await api('/api/settings/sync', { githubRepo: repo, autoCheckUpdates: true });
+        toast(res.message);
+      } catch (e) {
+        toast('Tarayıcıya kaydedildi (TV çevrimdışı)');
+      }
+    }
+
+    async function triggerTvUpdateCheck() {
+      try {
+        const res = await api('/api/update/check', {});
+        toast(res.message);
+      } catch (e) { toast('TV bağlantısı yok'); }
+    }
+
+    async function triggerTvCloudSync() {
+      try {
+        const res = await api('/api/sync/cloud', {});
+        toast(res.message);
+      } catch (e) { toast('TV bağlantısı yok'); }
+    }
+
+    async function loadChannels() {
+      try {
+        allChannels = await api('/api/channels');
+        localStorage.setItem('tvpro_cached_channels', JSON.stringify(allChannels));
+      } catch (e) {
+        allChannels = JSON.parse(localStorage.getItem('tvpro_cached_channels') || '[]');
+      }
+      renderChannels();
+    }
+
+    function renderChannels() {
+      const q = (document.getElementById('ch-search')?.value || '').toLowerCase();
+      const filtered = allChannels.filter(ch =>
+        ch.name.toLowerCase().includes(q) || ch.category.toLowerCase().includes(q)
+      );
+      document.getElementById('ch-count').textContent = allChannels.length;
+
+      const rc = document.getElementById('remote-channels');
+      const cl = document.getElementById('channel-list');
+      rc.innerHTML = '';
+      cl.innerHTML = '';
+
+      filtered.forEach(ch => {
+        rc.innerHTML += `
+          <div class="list-item">
+            <div>
+              <div class="item-title">${ch.number}. ${ch.name} ${ch.isFavorite ? '★' : ''}</div>
+              <div class="item-sub">${ch.category}</div>
+            </div>
+            <button class="btn btn-sm" onclick="sendRemote('play','${ch.id}')">TV'de Aç</button>
+          </div>`;
+
+        const div = document.createElement('div');
+        div.className = 'list-item draggable';
+        div.draggable = true;
+        div.dataset.id = ch.id;
+        div.addEventListener('dragstart', () => { dragSrcId = ch.id; });
+        div.addEventListener('dragover', e => { e.preventDefault(); div.classList.add('drag-over'); });
+        div.addEventListener('dragleave', () => div.classList.remove('drag-over'));
+        div.addEventListener('drop', async e => {
+          e.preventDefault();
+          div.classList.remove('drag-over');
+          if (!dragSrcId || dragSrcId === ch.id) return;
+          const fromIdx = allChannels.findIndex(c => c.id === dragSrcId);
+          const toIdx = allChannels.findIndex(c => c.id === ch.id);
+          if (fromIdx < 0 || toIdx < 0) return;
+          const [moved] = allChannels.splice(fromIdx, 1);
+          allChannels.splice(toIdx, 0, moved);
+          allChannels.forEach((c, i) => c.number = i + 1);
+          renderChannels();
+          try {
+            await api('/api/channels/reorder', { ids: allChannels.map(c => c.id) });
+            toast('Sıralama TV ile senkronize edildi');
+          } catch (err) {
+            localStorage.setItem('tvpro_cached_channels', JSON.stringify(allChannels));
+            toast('Yerel sıralandı (Buluta gönderebilirsin)');
+          }
+        });
+
+        const srcUrl = (ch.sources && ch.sources[0]) ? ch.sources[0].url : '';
+        div.innerHTML = `
+          <div style="display:flex;align-items:center;min-width:0;flex:1;">
+            <span class="drag-handle">⋮⋮</span>
+            <div style="min-width:0;">
+              <div class="item-title">${ch.number}. ${ch.name} <span class="pill">${ch.category}</span></div>
+              <div class="item-sub">${srcUrl.slice(0, 62)}</div>
+            </div>
+          </div>
+          <div class="row">
+            <button class="btn btn-ghost btn-sm" onclick="openEditModal('${ch.id}')">Düzenle</button>
+            <button class="btn btn-ghost btn-sm" onclick="favCh('${ch.id}')">${ch.isFavorite ? '★' : '☆'}</button>
+            <button class="btn btn-red btn-sm" onclick="delCh('${ch.id}')">Sil</button>
+          </div>`;
+        cl.appendChild(div);
+      });
+    }
+
+    function openEditModal(id) {
+      const ch = allChannels.find(c => c.id === id);
+      if (!ch) return;
+      document.getElementById('edit-id').value = ch.id;
+      document.getElementById('edit-name').value = ch.name;
+      document.getElementById('edit-cat').value = ch.category;
+      document.getElementById('edit-url').value = (ch.sources && ch.sources[0]) ? ch.sources[0].url : '';
+      document.getElementById('edit-backup').value = (ch.sources && ch.sources[1]) ? ch.sources[1].url : '';
+      document.getElementById('edit-logo').value = ch.logoUrl || '';
+      document.getElementById('edit-modal').classList.add('open');
+    }
+
+    function closeEditModal() {
+      document.getElementById('edit-modal').classList.remove('open');
+    }
+
+    async function saveChannelEdit() {
+      const id = document.getElementById('edit-id').value;
+      const payload = {
+        id,
+        name: document.getElementById('edit-name').value.trim(),
+        category: document.getElementById('edit-cat').value.trim(),
+        url: document.getElementById('edit-url').value.trim(),
+        backupUrl: document.getElementById('edit-backup').value.trim(),
+        logoUrl: document.getElementById('edit-logo').value.trim()
+      };
+      try {
+        const res = await api('/api/channels/update', payload);
+        toast(res.message);
+        closeEditModal();
+        loadChannels();
+      } catch (e) {
+        toast('Güncelleme hatası');
+      }
+    }
+
+    async function addChannel() {
+      const name = document.getElementById('ch-name').value.trim();
+      const url = document.getElementById('ch-url').value.trim();
+      const backupUrl = document.getElementById('ch-backup').value.trim();
+      const category = document.getElementById('ch-cat').value;
+      const logoUrl = document.getElementById('ch-logo').value.trim();
+      if (!name || !url) return toast('Kanal adı ve URL gerekli');
+      const res = await api('/api/channels/add', { name, url, backupUrl, category, logoUrl });
+      toast(res.message);
+      document.getElementById('ch-name').value = '';
+      document.getElementById('ch-url').value = '';
+      document.getElementById('ch-backup').value = '';
+      loadChannels();
+    }
+
+    async function delCh(id) {
+      const res = await api('/api/channels/delete', { id });
+      toast(res.message);
+      loadChannels();
+    }
+
+    async function favCh(id) {
+      const res = await api('/api/channels/favorite', { id });
+      toast(res.message);
+      loadChannels();
+    }
+
+    async function pushChannelsToGithub() {
+      const repo = (localStorage.getItem('tvpro_gh_repo') || document.getElementById('gh-repo').value || '').trim();
+      const token = (localStorage.getItem('tvpro_gh_token') || document.getElementById('gh-token').value || '').trim();
+      if (!repo || !token) return toast('Önce Sync sekmesinden GitHub Repo ve Token gir');
+
+      toast('GitHub buluta gönderiliyor...');
+      const apiUrl = `https://api.github.com/repos/${repo}/contents/channels-sync.json`;
+      let sha = undefined;
+      try {
+        const existing = await fetch(apiUrl, { headers: { Authorization: `Bearer ${token}` } });
+        if (existing.ok) {
+          const data = await existing.json();
+          sha = data.sha;
+        }
+      } catch (_) {}
+
+      const payload = { updatedAt: Date.now(), channels: allChannels };
+      const contentB64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload, null, 2))));
+      const putRes = await fetch(apiUrl, {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          message: 'TV PRO kanal listesi güncellendi',
+          content: contentB64,
+          sha
+        })
+      });
+      if (putRes.ok) {
+        toast('GitHub buluta kaydedildi! TV açılınca otomatik çekecek');
+      } else {
+        toast('GitHub gönderim hatası (repo/token kontrol et)');
+      }
+    }
+
+    async function pullChannelsFromGithub() {
+      const repo = (localStorage.getItem('tvpro_gh_repo') || document.getElementById('gh-repo').value || '').trim();
+      if (!repo) return toast('Önce Sync sekmesinden GitHub Repo gir');
+      try {
+        const r = await fetch(`https://raw.githubusercontent.com/${repo}/main/channels-sync.json?t=${Date.now()}`);
+        if (!r.ok) return toast('Bulutta channels-sync.json bulunamadı');
+        const data = await r.json();
+        if (data.channels && data.channels.length) {
+          allChannels = data.channels;
+          renderChannels();
+          try {
+            await api('/api/channels/replace-all', allChannels);
+            toast(`${allChannels.length} kanal buluttan çekildi ve TV'ye aktarıldı`);
+          } catch (_) {
+            toast(`${allChannels.length} kanal buluttan yüklendi`);
+          }
+        }
+      } catch (e) {
+        toast('Bulut okuma hatası');
+      }
+    }
+
+    async function sendRemote(action, target='') {
+      const res = await api('/api/remote', { action, target });
+      toast(res.message);
+    }
+
+    async function importM3uUrl(replace) {
+      const url = document.getElementById('m3u-url').value.trim();
+      if (!url) return toast('M3U URL girin');
+      toast('İçe aktarılıyor...');
+      const res = await api('/api/m3u/import-url', { url, replace });
+      toast(res.message);
+      loadChannels();
+    }
+
+    async function importOpenTr() {
+      toast('Açık TR kanalları indiriliyor...');
+      const res = await api('/api/m3u/import-open-tr', {});
+      toast(res.message);
+      loadChannels();
+    }
+
+    function loadM3uFile(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { document.getElementById('m3u-text').value = reader.result; };
+      reader.readAsText(file);
+    }
+
+    async function importM3uText() {
+      const content = document.getElementById('m3u-text').value.trim();
+      if (!content) return toast('M3U içeriği boş');
+      const res = await api('/api/m3u/import-text', { content, replace: false });
+      toast(res.message);
+      loadChannels();
+    }
+
+    async function loadApps() {
+      try {
+        const list = await api('/api/apps');
+        const el = document.getElementById('app-list');
+        el.innerHTML = '';
+        list.forEach(app => {
+          el.innerHTML += `
+            <div class="list-item">
+              <div>
+                <div class="item-title">
+                  ${app.label}
+                  ${app.isSideloaded ? '<span class="pill pill-side">Sideload</span>' : ''}
+                  ${app.isPinned ? '<span class="pill">Sabit</span>' : ''}
+                </div>
+                <div class="item-sub">${app.packageName}</div>
+              </div>
+              <div class="row">
+                <button class="btn btn-sm" onclick="appAction('${app.packageName}','launch')">Aç</button>
+                <button class="btn btn-ghost btn-sm" onclick="appAction('${app.packageName}','pin')">${app.isPinned ? 'Kaldır' : 'Sabitle'}</button>
+                <button class="btn btn-ghost btn-sm" onclick="appAction('${app.packageName}','hide')">${app.isHidden ? 'Göster' : 'Gizle'}</button>
+              </div>
+            </div>`;
+        });
+      } catch (e) {
+        document.getElementById('app-list').innerHTML = '<div class="item-sub">Uygulamaları görmek için TV ile aynı Wi-Fi ağında bağlan.</div>';
+      }
+    }
+
+    async function appAction(packageName, action) {
+      const res = await api('/api/apps/action', { packageName, action });
+      toast(res.message);
+      if (action !== 'launch') loadApps();
+    }
+
+    function downloadExport(path) {
+      window.location.href = getBaseUrl() + path;
+    }
+
+    function restoreJsonFile(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const r = await fetch(getBaseUrl() + '/api/import/json', { method: 'POST', body: reader.result });
+        const res = await r.json();
+        toast(res.message);
+        loadChannels();
+      };
+      reader.readAsText(file);
+    }
+
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    loadStatus();
+    loadChannels();
+  </script>
+</body>
+</html>

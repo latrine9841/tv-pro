@@ -1,0 +1,324 @@
+package com.tvhelper.app.player
+
+import android.annotation.SuppressLint
+import android.graphics.Color
+import android.view.ViewGroup
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.annotation.OptIn
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import com.tvhelper.app.model.StreamSource
+import com.tvhelper.app.model.StreamType
+import kotlinx.coroutines.delay
+
+enum class PlayerStatus {
+    LOADING,
+    PLAYING,
+    ERROR
+}
+
+@Composable
+fun DualEnginePlayer(
+    sources: List<StreamSource>,
+    activeSourceIndex: Int,
+    onAutoFailover: (nextIndex: Int) -> Unit,
+    onStatusChanged: (PlayerStatus, String?) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val source = sources.getOrNull(activeSourceIndex)
+
+    if (source == null) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(androidx.compose.ui.graphics.Color(0xFF060913)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "Bu kanal için yayın kaynağı bulunamadı",
+                color = androidx.compose.ui.graphics.Color(0xFFB0BEC5),
+                fontSize = 18.sp
+            )
+        }
+        return
+    }
+
+    val handleError: (String) -> Unit = { reason ->
+        val nextIdx = activeSourceIndex + 1
+        if (nextIdx < sources.size) {
+            onStatusChanged(PlayerStatus.LOADING, "Yedek kaynağa geçiliyor...")
+            onAutoFailover(nextIdx)
+        } else {
+            onStatusChanged(PlayerStatus.ERROR, reason)
+        }
+    }
+
+    when (source.type) {
+        StreamType.HLS -> HlsExoPlayerView(
+            url = source.url,
+            onPlaying = { onStatusChanged(PlayerStatus.PLAYING, null) },
+            onBuffering = { onStatusChanged(PlayerStatus.LOADING, null) },
+            onError = handleError,
+            modifier = modifier
+        )
+
+        StreamType.YOUTUBE_LIVE -> YouTubeLiveWebView(
+            url = source.url,
+            onPlaying = { onStatusChanged(PlayerStatus.PLAYING, null) },
+            onBuffering = { onStatusChanged(PlayerStatus.LOADING, null) },
+            onError = handleError,
+            modifier = modifier
+        )
+    }
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+private fun HlsExoPlayerView(
+    url: String,
+    onPlaying: () -> Unit,
+    onBuffering: () -> Unit,
+    onError: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    var isBuffering by remember(url) { mutableStateOf(true) }
+
+    val exoPlayer = remember(context) {
+        val dataSourceFactory = DefaultHttpDataSource.Factory()
+            .setUserAgent("Mozilla/5.0 (Linux; Android 13; TV) AppleWebKit/537.36 TVPRO/1.0")
+            .setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(10_000)
+            .setReadTimeoutMs(12_000)
+
+        ExoPlayer.Builder(context)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+            .build()
+            .apply {
+                playWhenReady = true
+            }
+    }
+
+    DisposableEffect(exoPlayer, url) {
+        val listener = object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                when (playbackState) {
+                    Player.STATE_BUFFERING -> {
+                        isBuffering = true
+                        onBuffering()
+                    }
+                    Player.STATE_READY -> {
+                        isBuffering = false
+                        onPlaying()
+                    }
+                    Player.STATE_ENDED -> {
+                        onError("Yayın sonlandı")
+                    }
+                    else -> Unit
+                }
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                isBuffering = false
+                onError(error.message ?: "Yayın bağlantısı kurulamadı")
+            }
+        }
+        exoPlayer.addListener(listener)
+        exoPlayer.setMediaItem(MediaItem.fromUri(url))
+        exoPlayer.prepare()
+        exoPlayer.playWhenReady = true
+
+        onDispose {
+            exoPlayer.removeListener(listener)
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            exoPlayer.release()
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+        AndroidView(
+            factory = { ctx ->
+                PlayerView(ctx).apply {
+                    player = exoPlayer
+                    useController = false
+                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    setBackgroundColor(Color.BLACK)
+                    isFocusable = false
+                    isFocusableInTouchMode = false
+                    layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                }
+            },
+            update = { view ->
+                if (view.player !== exoPlayer) {
+                    view.player = exoPlayer
+                }
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+
+        if (isBuffering) {
+            LoadingIndicatorOverlay("Yayın yükleniyor...")
+        }
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun YouTubeLiveWebView(
+    url: String,
+    onPlaying: () -> Unit,
+    onBuffering: () -> Unit,
+    onError: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var isLoading by remember(url) { mutableStateOf(true) }
+
+    LaunchedEffect(url) {
+        isLoading = true
+        onBuffering()
+        delay(3500)
+        isLoading = false
+        onPlaying()
+    }
+
+    Box(modifier = modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+        AndroidView(
+            factory = { ctx ->
+                WebView(ctx).apply {
+                    setBackgroundColor(Color.BLACK)
+                    isFocusable = false
+                    isFocusableInTouchMode = false
+                    layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                    settings.apply {
+                        javaScriptEnabled = true
+                        domStorageEnabled = true
+                        mediaPlaybackRequiresUserGesture = false
+                        mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                        loadWithOverviewMode = true
+                        useWideViewPort = true
+                        userAgentString =
+                            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+                    }
+                    webChromeClient = WebChromeClient()
+                    webViewClient = object : WebViewClient() {
+                        override fun onPageFinished(view: WebView?, finishedUrl: String?) {
+                            super.onPageFinished(view, finishedUrl)
+                            // Make YouTube player fill the entire TV viewport cleanly
+                            view?.evaluateJavascript(
+                                """
+                                (function() {
+                                  var css = 'html,body{margin:0!important;padding:0!important;overflow:hidden!important;background:#000!important;} ' +
+                                    '#masthead-container,ytd-masthead,#secondary,#below,#comments,#related,.ytp-chrome-top,.ytp-watermark{display:none!important;} ' +
+                                    '#movie_player,.html5-video-player,video{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;max-width:100vw!important;max-height:100vh!important;z-index:99999!important;object-fit:contain!important;}';
+                                  var style = document.createElement('style');
+                                  style.innerHTML = css;
+                                  document.head.appendChild(style);
+                                  setTimeout(function(){
+                                    var v = document.querySelector('video');
+                                    if (v) { v.muted = false; v.play().catch(function(){}); }
+                                    var btn = document.querySelector('.ytp-large-play-button');
+                                    if (btn) btn.click();
+                                  }, 900);
+                                })();
+                                """.trimIndent(),
+                                null
+                            )
+                            isLoading = false
+                            onPlaying()
+                        }
+
+                        override fun onReceivedError(
+                            view: WebView?,
+                            request: WebResourceRequest?,
+                            error: WebResourceError?
+                        ) {
+                            if (request?.isForMainFrame == true) {
+                                onError("YouTube canlı yayını açılamadı")
+                            }
+                        }
+                    }
+                    loadUrl(url)
+                }
+            },
+            update = { webView ->
+                if (webView.tag != url) {
+                    webView.tag = url
+                    webView.loadUrl(url)
+                }
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+
+        if (isLoading) {
+            LoadingIndicatorOverlay("YouTube Canlı açılıyor...")
+        }
+    }
+}
+
+@Composable
+private fun LoadingIndicatorOverlay(message: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(androidx.compose.ui.graphics.Color(0x99060913)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            CircularProgressIndicator(
+                color = androidx.compose.ui.graphics.Color(0xFF00E5FF),
+                strokeWidth = 3.dp,
+                modifier = Modifier.size(44.dp)
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = message,
+                color = androidx.compose.ui.graphics.Color(0xFFE2E8F0),
+                fontSize = 15.sp
+            )
+        }
+    }
+}

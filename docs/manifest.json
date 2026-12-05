@@ -1,0 +1,9 @@
+{
+  "name": "TV PRO Yönetim Paneli",
+  "short_name": "TV PRO",
+  "description": "Mac, Windows ve Mobil için TV PRO kanal yönetimi, sync ve sanal kumanda paneli — Geliştirici: Efe",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#070b16",
+  "theme_color": "#070b16"
+}
