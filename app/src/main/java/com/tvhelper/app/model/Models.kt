@@ -57,7 +57,7 @@ data class AppSettings(
     val pinnedAppPackages: List<String> = emptyList(),
     val hiddenAppPackages: List<String> = emptyList(),
     // Free GitHub OTA & Cloud Sync settings (editable anytime from Web Panel / Mac / Windows!)
-    val githubRepo: String = "",          // e.g. "kullaniciadi/tv-pro"
+    val githubRepo: String = "latrine9841/tv-pro",
     val updateJsonUrl: String = "",       // optional custom update.json URL; auto-derived from githubRepo if blank
     val cloudSyncUrl: String = "",        // optional custom channels-sync.json URL; auto-derived from githubRepo if blank
     val autoCheckUpdates: Boolean = true,
