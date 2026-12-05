@@ -37,7 +37,21 @@ class ChannelRepository(private val context: Context) {
         return try {
             val text = channelsFile.readText()
             val list = json.decodeFromString<List<Channel>>(text)
-            if (list.isEmpty()) DefaultChannels.list else list
+            if (list.isEmpty()) return DefaultChannels.list
+
+            // Auto-migrate broken Wikimedia logo URLs from v1.0 to fast GitHub PNG logos
+            var migrated = false
+            val updated = list.map { ch ->
+                val betterLogo = DefaultChannels.logosById[ch.id]
+                if (betterLogo != null && (ch.logoUrl.isBlank() || ch.logoUrl.contains("wikimedia.org"))) {
+                    migrated = true
+                    ch.copy(logoUrl = betterLogo)
+                } else {
+                    ch
+                }
+            }
+            if (migrated) saveChannels(updated)
+            updated
         } catch (_: Exception) {
             DefaultChannels.list
         }

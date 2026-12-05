@@ -1,5 +1,6 @@
 package com.tvhelper.app
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -47,6 +48,10 @@ import com.tvhelper.app.ui.theme.TvProTheme
 
 class MainActivity : ComponentActivity() {
 
+    companion object {
+        const val EXTRA_OPEN_DASHBOARD = "open_dashboard"
+    }
+
     private val viewModel: TvViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,6 +62,10 @@ class MainActivity : ComponentActivity() {
         WindowInsetsControllerCompat(window, window.decorView).apply {
             hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+
+        if (intent?.getBooleanExtra(EXTRA_OPEN_DASHBOARD, false) == true) {
+            viewModel.openDashboard()
         }
 
         setContent {
@@ -80,11 +89,22 @@ class MainActivity : ComponentActivity() {
                         AppScreen.DASHBOARD -> DashboardScreen(
                             state = state,
                             epgLookup = { viewModel.getEpgFor(it) },
-                            appIconLookup = { viewModel.appsRepo.getAppIcon(it) },
                             onSelectChannel = { viewModel.playChannel(it) },
+                            onLongPressChannel = { viewModel.openChannelContextMenu(it) },
                             onLaunchApp = { viewModel.launchInstalledApp(it) },
+                            onLongPressApp = { viewModel.openAppContextMenu(it) },
                             onReturnToPlayer = { viewModel.openPlayer() },
-                            onOpenSettings = { viewModel.openSettings() }
+                            onOpenSettings = { viewModel.openSettings() },
+                            onDismissContextMenu = { viewModel.dismissContextMenu() },
+                            onPinApp = { viewModel.togglePinApp(it) },
+                            onStartMoveApp = { viewModel.startMovingApp(it) },
+                            onHideApp = { viewModel.hideApp(it) },
+                            onAppInfo = { viewModel.openAppInfo(it) },
+                            onUninstallApp = { viewModel.uninstallApp(it) },
+                            onToggleFavChannel = { viewModel.toggleFavorite(it) },
+                            onStartMoveChannel = { viewModel.startMovingChannel(it) },
+                            onHideChannel = { viewModel.hideChannel(it) },
+                            onDeleteChannel = { viewModel.deleteChannel(it) }
                         )
 
                         AppScreen.SETTINGS -> SettingsScreen(
@@ -93,6 +113,9 @@ class MainActivity : ComponentActivity() {
                             onToggleAutoBoot = { viewModel.updateAutoStartOnBoot(it) },
                             onToggleStartInPlayer = { viewModel.updateStartInPlayer(it) },
                             onToggleAutoUpdates = { viewModel.updateAutoCheckUpdates(it) },
+                            onToggleOverrideHome = { viewModel.updateOverrideHomeButton(it) },
+                            onSelectTheme = { viewModel.updateLauncherTheme(it) },
+                            onUnhideAll = { viewModel.unhideAllAppsAndChannels() },
                             onCheckUpdate = { viewModel.checkForOtaUpdate(silent = false) },
                             onSyncCloud = { viewModel.syncCloudNow() },
                             onRefreshEpg = { viewModel.refreshEpg() },
@@ -101,7 +124,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
 
-                    // OTA Update Modal Dialog (when a newer APK is published on GitHub Releases)
+                    // OTA Update Modal Dialog
                     state.availableUpdate?.let { update ->
                         Box(
                             modifier = Modifier
@@ -197,18 +220,58 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_DASHBOARD, false)) {
+            viewModel.openDashboard()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Refresh app list when returning from uninstalling an app on TV
+        viewModel.refreshInstalledApps()
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
             val state = viewModel.uiState.value
             val keyCode = event.keyCode
 
-            // If OTA dialog is visible, let Compose D-Pad navigate the dialog buttons
+            // OTA Dialog takes priority
             if (state.availableUpdate != null) {
                 if (keyCode == KeyEvent.KEYCODE_BACK && !state.isDownloadingUpdate) {
                     viewModel.dismissUpdateDialog()
                     return true
                 }
                 return super.dispatchKeyEvent(event)
+            }
+
+            // Long-press context menu
+            if (state.contextMenuTarget != null) {
+                if (keyCode == KeyEvent.KEYCODE_BACK) {
+                    viewModel.dismissContextMenu()
+                    return true
+                }
+                return super.dispatchKeyEvent(event)
+            }
+
+            // Live Reorder Mode (Left/Right moves the card, OK/Back saves)
+            if (state.movingTarget != null) {
+                when (keyCode) {
+                    KeyEvent.KEYCODE_DPAD_LEFT -> {
+                        viewModel.moveActiveTargetBy(-1)
+                        return true
+                    }
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                        viewModel.moveActiveTargetBy(1)
+                        return true
+                    }
+                    KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_BACK -> {
+                        viewModel.finishMovingMode()
+                        return true
+                    }
+                }
             }
 
             if (state.screen == AppScreen.PLAYER && !state.showChannelDrawer &&

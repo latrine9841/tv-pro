@@ -2,6 +2,7 @@ package com.tvhelper.app.ui
 
 import android.app.Application
 import android.graphics.Bitmap
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.tvhelper.app.data.AppsRepository
@@ -33,11 +34,26 @@ enum class AppScreen {
     SETTINGS
 }
 
+sealed class ContextMenuTarget {
+    data class AppItem(val app: InstalledAppInfo) : ContextMenuTarget()
+    data class ChannelItem(val channel: Channel) : ContextMenuTarget()
+}
+
+sealed class MovingTarget {
+    data class AppItem(val packageName: String, val label: String) : MovingTarget()
+    data class ChannelItem(val channelId: String, val name: String) : MovingTarget()
+}
+
 data class TvUiState(
     val screen: AppScreen = AppScreen.PLAYER,
     val channels: List<Channel> = emptyList(),
+    val visibleChannels: List<Channel> = emptyList(),
+    val recentChannels: List<Channel> = emptyList(),
+    val favoriteChannels: List<Channel> = emptyList(),
+    val categories: List<String> = listOf("Tümü", "Favoriler"),
     val settings: AppSettings = AppSettings(),
     val installedApps: List<InstalledAppInfo> = emptyList(),
+    val appIcons: Map<String, ImageBitmap> = emptyMap(),
     val currentChannel: Channel? = null,
     val activeSourceIndex: Int = 0,
     val playerStatus: PlayerStatus = PlayerStatus.LOADING,
@@ -51,29 +67,16 @@ data class TvUiState(
     val webPanelUrl: String = "",
     val qrBitmap: Bitmap? = null,
     val toastMessage: String? = null,
+    // Long-press context menu & live reorder mode
+    val contextMenuTarget: ContextMenuTarget? = null,
+    val movingTarget: MovingTarget? = null,
     // OTA Update & Cloud Sync states
     val availableUpdate: OtaUpdateInfo? = null,
     val isDownloadingUpdate: Boolean = false,
     val updateDownloadProgress: Int = 0,
     val isCheckingUpdate: Boolean = false,
     val isSyncingCloud: Boolean = false
-) {
-    val recentChannels: List<Channel>
-        get() {
-            val byId = channels.associateBy { it.id }
-            val list = settings.recentChannelIds.mapNotNull { byId[it] }
-            return if (list.isNotEmpty()) list.take(5) else channels.take(5)
-        }
-
-    val favoriteChannels: List<Channel>
-        get() = channels.filter { it.isFavorite && !it.isHidden }
-
-    val visibleChannels: List<Channel>
-        get() = channels.filter { !it.isHidden }
-
-    val categories: List<String>
-        get() = listOf("Tümü", "Favoriler") + visibleChannels.map { it.category }.distinct()
-}
+)
 
 class TvViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -101,13 +104,11 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
     private fun runStartupCloudSyncAndOtaCheck() {
         viewModelScope.launch {
             delay(2000)
-            // 1. Pull newer cloud channels from GitHub if configured
             val synced = cloudSyncManager.syncFromCloud(force = false)
             if (synced > 0) {
                 reloadFromStorage()
                 showToast("Buluttan $synced kanal senkronize edildi")
             }
-            // 2. Check free GitHub Releases OTA update if enabled
             val settings = _uiState.value.settings
             if (settings.autoCheckUpdates && settings.effectiveUpdateUrl().isNotBlank()) {
                 checkForOtaUpdate(silent = true)
@@ -115,12 +116,36 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun buildDerivedState(
+        base: TvUiState,
+        channels: List<Channel>,
+        settings: AppSettings,
+        apps: List<InstalledAppInfo>,
+        currentChannel: Channel?
+    ): TvUiState {
+        val visible = channels.filter { !it.isHidden }
+        val byId = visible.associateBy { it.id }
+        val recents = settings.recentChannelIds.mapNotNull { byId[it] }.ifEmpty { visible.take(5) }.take(5)
+        val favorites = visible.filter { it.isFavorite }
+        val cats = listOf("Tümü", "Favoriler") + visible.map { it.category }.distinct()
+        return base.copy(
+            channels = channels,
+            visibleChannels = visible,
+            recentChannels = recents,
+            favoriteChannels = favorites,
+            categories = cats,
+            settings = settings,
+            installedApps = apps,
+            currentChannel = currentChannel
+        )
+    }
+
     private fun loadInitialData() {
         val channels = channelRepo.loadChannels()
         val settings = channelRepo.loadSettings()
         val apps = appsRepo.loadAllApps(settings)
-        val startChannel = channels.firstOrNull { it.id == settings.lastChannelId }
-            ?: channels.firstOrNull()
+        val startChannel = channels.firstOrNull { it.id == settings.lastChannelId && !it.isHidden }
+            ?: channels.firstOrNull { !it.isHidden }
 
         val startScreen = if (settings.startInFullscreenPlayer && startChannel != null) {
             AppScreen.PLAYER
@@ -129,17 +154,28 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         _uiState.update {
-            it.copy(
+            buildDerivedState(it, channels, settings, apps, startChannel).copy(
                 screen = startScreen,
-                channels = channels,
-                settings = settings,
-                installedApps = apps,
-                currentChannel = startChannel,
                 activeSourceIndex = 0,
                 showInfoBar = true
             )
         }
+        preloadAppIconsAsync(apps)
         scheduleHideInfoBar()
+    }
+
+    private fun preloadAppIconsAsync(apps: List<InstalledAppInfo>) {
+        viewModelScope.launch {
+            val icons = appsRepo.loadIconsMap(apps)
+            _uiState.update { it.copy(appIcons = icons) }
+        }
+    }
+
+    fun refreshInstalledApps() {
+        val settings = channelRepo.loadSettings()
+        val apps = appsRepo.loadAllApps(settings)
+        _uiState.update { it.copy(installedApps = apps, settings = settings) }
+        preloadAppIconsAsync(apps)
     }
 
     private fun startWebServer() {
@@ -164,7 +200,7 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
     private fun handleRemoteCommand(cmd: RemoteCommand) {
         when (cmd) {
             is RemoteCommand.PlayChannel -> {
-                val ch = _uiState.value.channels.firstOrNull { it.id == cmd.channelId }
+                val ch = _uiState.value.visibleChannels.firstOrNull { it.id == cmd.channelId }
                 if (ch != null) playChannel(ch)
             }
             RemoteCommand.NextChannel -> nextChannel()
@@ -183,16 +219,159 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
         val settings = channelRepo.loadSettings()
         val apps = appsRepo.loadAllApps(settings)
         val currentId = _uiState.value.currentChannel?.id
-        val updatedCurrent = channels.firstOrNull { it.id == currentId } ?: channels.firstOrNull()
+        val updatedCurrent = channels.firstOrNull { it.id == currentId && !it.isHidden }
+            ?: channels.firstOrNull { !it.isHidden }
+        _uiState.update {
+            buildDerivedState(it, channels, settings, apps, updatedCurrent)
+        }
+        preloadAppIconsAsync(apps)
+    }
+
+    // --- Long-press Context Menu & Live Reorder Mode ---
+
+    fun openAppContextMenu(app: InstalledAppInfo) {
+        _uiState.update { it.copy(contextMenuTarget = ContextMenuTarget.AppItem(app), movingTarget = null) }
+    }
+
+    fun openChannelContextMenu(channel: Channel) {
+        _uiState.update { it.copy(contextMenuTarget = ContextMenuTarget.ChannelItem(channel), movingTarget = null) }
+    }
+
+    fun dismissContextMenu() {
+        _uiState.update { it.copy(contextMenuTarget = null) }
+    }
+
+    fun startMovingApp(app: InstalledAppInfo) {
         _uiState.update {
             it.copy(
-                channels = channels,
-                settings = settings,
-                installedApps = apps,
-                currentChannel = updatedCurrent
+                contextMenuTarget = null,
+                movingTarget = MovingTarget.AppItem(app.packageName, app.label)
             )
         }
+        showToast("Sol/Sağ oklarıyla taşı, OK ile kaydet")
     }
+
+    fun startMovingChannel(channel: Channel) {
+        _uiState.update {
+            it.copy(
+                contextMenuTarget = null,
+                movingTarget = MovingTarget.ChannelItem(channel.id, channel.name)
+            )
+        }
+        showToast("Sol/Sağ oklarıyla taşı, OK ile kaydet")
+    }
+
+    fun finishMovingMode() {
+        if (_uiState.value.movingTarget != null) {
+            _uiState.update { it.copy(movingTarget = null) }
+            showToast("Sıralama kaydedildi")
+        }
+    }
+
+    fun moveActiveTargetBy(delta: Int) {
+        when (val target = _uiState.value.movingTarget) {
+            is MovingTarget.AppItem -> {
+                val list = _uiState.value.installedApps.map { it.packageName }.toMutableList()
+                val idx = list.indexOf(target.packageName)
+                val newIdx = (idx + delta).coerceIn(0, list.lastIndex)
+                if (idx >= 0 && newIdx != idx) {
+                    val pkg = list.removeAt(idx)
+                    list.add(newIdx, pkg)
+                    val nextSettings = _uiState.value.settings.copy(customAppOrder = list)
+                    channelRepo.saveSettings(nextSettings)
+                    val reorderedApps = appsRepo.loadAllApps(nextSettings)
+                    _uiState.update { it.copy(settings = nextSettings, installedApps = reorderedApps) }
+                }
+            }
+            is MovingTarget.ChannelItem -> {
+                val list = _uiState.value.channels.toMutableList()
+                val idx = list.indexOfFirst { it.id == target.channelId }
+                val newIdx = (idx + delta).coerceIn(0, list.lastIndex)
+                if (idx >= 0 && newIdx != idx) {
+                    val item = list.removeAt(idx)
+                    list.add(newIdx, item)
+                    channelRepo.saveChannels(list)
+                    val saved = channelRepo.loadChannels()
+                    _uiState.update {
+                        buildDerivedState(it, saved, it.settings, it.installedApps, it.currentChannel)
+                    }
+                }
+            }
+            null -> Unit
+        }
+    }
+
+    fun togglePinApp(packageName: String) {
+        val s = _uiState.value.settings
+        val pinned = s.pinnedAppPackages.toMutableList()
+        val nowPinned = if (packageName in pinned) {
+            pinned.remove(packageName)
+            false
+        } else {
+            pinned.add(0, packageName)
+            true
+        }
+        val next = s.copy(pinnedAppPackages = pinned)
+        channelRepo.saveSettings(next)
+        val apps = appsRepo.loadAllApps(next)
+        _uiState.update { it.copy(settings = next, installedApps = apps, contextMenuTarget = null) }
+        showToast(if (nowPinned) "Uygulama başa sabitlendi" else "Sabitleme kaldırıldı")
+    }
+
+    fun hideApp(packageName: String) {
+        val s = _uiState.value.settings
+        val hidden = (s.hiddenAppPackages + packageName).distinct()
+        val next = s.copy(hiddenAppPackages = hidden)
+        channelRepo.saveSettings(next)
+        val apps = appsRepo.loadAllApps(next)
+        _uiState.update { it.copy(settings = next, installedApps = apps, contextMenuTarget = null) }
+        showToast("Uygulama gizlendi (Ayarlar'dan geri açılabilir)")
+    }
+
+    fun uninstallApp(packageName: String) {
+        _uiState.update { it.copy(contextMenuTarget = null) }
+        appsRepo.uninstallApp(packageName)
+    }
+
+    fun openAppInfo(packageName: String) {
+        _uiState.update { it.copy(contextMenuTarget = null) }
+        appsRepo.openAppInfo(packageName)
+    }
+
+    fun hideChannel(channel: Channel) {
+        val updated = _uiState.value.channels.map {
+            if (it.id == channel.id) it.copy(isHidden = true) else it
+        }
+        channelRepo.saveChannels(updated)
+        val saved = channelRepo.loadChannels()
+        _uiState.update {
+            buildDerivedState(it, saved, it.settings, it.installedApps, it.currentChannel)
+                .copy(contextMenuTarget = null)
+        }
+        showToast("${channel.name} gizlendi")
+    }
+
+    fun deleteChannel(channel: Channel) {
+        val updated = _uiState.value.channels.filterNot { it.id == channel.id }
+        channelRepo.saveChannels(updated)
+        val saved = channelRepo.loadChannels()
+        _uiState.update {
+            buildDerivedState(it, saved, it.settings, it.installedApps, saved.firstOrNull())
+                .copy(contextMenuTarget = null)
+        }
+        showToast("${channel.name} silindi")
+    }
+
+    fun unhideAllAppsAndChannels() {
+        val nextSettings = _uiState.value.settings.copy(hiddenAppPackages = emptyList())
+        channelRepo.saveSettings(nextSettings)
+        val unhiddenChannels = _uiState.value.channels.map { it.copy(isHidden = false) }
+        channelRepo.saveChannels(unhiddenChannels)
+        reloadFromStorage()
+        showToast("Gizlenen tüm uygulama ve kanallar geri getirildi")
+    }
+
+    // --- OTA & Cloud Sync ---
 
     fun checkForOtaUpdate(silent: Boolean = false) {
         viewModelScope.launch {
@@ -257,17 +436,19 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // --- Player & Navigation ---
+
     fun playChannel(channel: Channel) {
         val updatedSettings = channelRepo.recordWatchedChannel(channel.id)
         _uiState.update {
-            it.copy(
+            buildDerivedState(it, it.channels, updatedSettings, it.installedApps, channel).copy(
                 screen = AppScreen.PLAYER,
-                currentChannel = channel,
                 activeSourceIndex = 0,
                 playerStatus = PlayerStatus.LOADING,
                 playerMessage = null,
-                settings = updatedSettings,
                 showChannelDrawer = false,
+                contextMenuTarget = null,
+                movingTarget = null,
                 showInfoBar = true
             )
         }
@@ -365,8 +546,12 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
             if (it.id == channel.id) it.copy(isFavorite = !it.isFavorite) else it
         }
         channelRepo.saveChannels(updated)
-        val current = updated.firstOrNull { it.id == _uiState.value.currentChannel?.id }
-        _uiState.update { it.copy(channels = updated, currentChannel = current) }
+        val saved = channelRepo.loadChannels()
+        val current = saved.firstOrNull { it.id == _uiState.value.currentChannel?.id }
+        _uiState.update {
+            buildDerivedState(it, saved, it.settings, it.installedApps, current)
+                .copy(contextMenuTarget = null)
+        }
         showToast(if (!channel.isFavorite) "${channel.name} favorilere eklendi" else "${channel.name} favorilerden çıkarıldı")
     }
 
@@ -375,13 +560,14 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
             it.copy(
                 screen = AppScreen.DASHBOARD,
                 showChannelDrawer = false,
-                installedApps = appsRepo.loadAllApps(it.settings)
+                contextMenuTarget = null,
+                movingTarget = null
             )
         }
     }
 
     fun openPlayer() {
-        _uiState.update { it.copy(screen = AppScreen.PLAYER, showInfoBar = true) }
+        _uiState.update { it.copy(screen = AppScreen.PLAYER, showInfoBar = true, contextMenuTarget = null, movingTarget = null) }
         scheduleHideInfoBar()
     }
 
@@ -393,7 +579,9 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
             it.copy(
                 screen = AppScreen.SETTINGS,
                 webPanelUrl = url,
-                qrBitmap = qr
+                qrBitmap = qr,
+                contextMenuTarget = null,
+                movingTarget = null
             )
         }
     }
@@ -417,6 +605,18 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateAutoCheckUpdates(enabled: Boolean) {
         val next = _uiState.value.settings.copy(autoCheckUpdates = enabled)
+        channelRepo.saveSettings(next)
+        _uiState.update { it.copy(settings = next) }
+    }
+
+    fun updateOverrideHomeButton(enabled: Boolean) {
+        val next = _uiState.value.settings.copy(overrideHomeButton = enabled)
+        channelRepo.saveSettings(next)
+        _uiState.update { it.copy(settings = next) }
+    }
+
+    fun updateLauncherTheme(themeId: String) {
+        val next = _uiState.value.settings.copy(launcherTheme = themeId)
         channelRepo.saveSettings(next)
         _uiState.update { it.copy(settings = next) }
     }
@@ -445,14 +645,11 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
 
     fun resetDefaults() {
         val (channels, settings) = channelRepo.resetToDefaults()
+        val apps = appsRepo.loadAllApps(settings)
         _uiState.update {
-            it.copy(
-                channels = channels,
-                settings = settings,
-                currentChannel = channels.firstOrNull(),
-                installedApps = appsRepo.loadAllApps(settings)
-            )
+            buildDerivedState(it, channels, settings, apps, channels.firstOrNull())
         }
+        preloadAppIconsAsync(apps)
         showToast("Varsayılan kanallar geri yüklendi")
     }
 
