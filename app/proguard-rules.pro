@@ -1,17 +1,13 @@
-# Keep Kotlinx Serialization models & serializers
--keepattributes *Annotation*, InnerClasses
+# Keep ALL model classes, fields, and constructors intact for Kotlinx Serialization across OTA updates!
+-keepattributes *Annotation*, InnerClasses, Signature
 -dontnote kotlinx.serialization.AnnotationsKt
+-keep class com.tvhelper.app.model.** { *; }
+-keepclassmembers class com.tvhelper.app.model.** { *; }
+-keep,includedescriptorclasses class com.tvhelper.app.model.**$$serializer { *; }
 -keepclassmembers class kotlinx.serialization.json.** {
     *** Companion;
 }
 -keepclasseswithmembers class kotlinx.serialization.json.** {
-    kotlinx.serialization.KSerializer serializer(...);
-}
--keep,includedescriptorclasses class com.tvhelper.app.model.**$$serializer { *; }
--keepclassmembers class com.tvhelper.app.model.** {
-    *** Companion;
-}
--keepclasseswithmembers class com.tvhelper.app.model.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
 -keep class com.tvhelper.app.server.WebAdminServer$* { *; }
