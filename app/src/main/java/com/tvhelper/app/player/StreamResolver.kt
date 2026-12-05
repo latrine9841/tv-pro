@@ -173,6 +173,7 @@ object StreamResolver {
                         }
                     }
                 }
+                StreamType.WEB_PAGE -> Unit
             }
         } catch (_: Exception) {
         }

@@ -23,10 +23,14 @@ import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import org.json.JSONObject
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +43,15 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.tvhelper.app.model.AppSettings
 import com.tvhelper.app.ui.theme.TvColors
+
+object RemoteTextBus {
+    private val _textEvents = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    val textEvents = _textEvents.asSharedFlow()
+
+    fun sendText(text: String) {
+        _textEvents.tryEmit(text)
+    }
+}
 
 object YouTubeSessionHelper {
     private val COOKIE_DOMAINS = listOf(
@@ -115,6 +128,32 @@ fun YouTubeLoginDialog(
     onDismiss: () -> Unit
 ) {
     var useQrMode by remember { mutableStateOf(false) }
+    var loginWebViewRef by remember { mutableStateOf<WebView?>(null) }
+
+    LaunchedEffect(loginWebViewRef) {
+        val wv = loginWebViewRef ?: return@LaunchedEffect
+        RemoteTextBus.textEvents.collect { text ->
+            val escaped = JSONObject.quote(text)
+            wv.evaluateJavascript(
+                """
+                (function(val){
+                  var el = document.activeElement;
+                  if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')) {
+                    el = document.querySelector('input[type="email"], input[type="password"], input[type="text"], input:not([type="hidden"])');
+                  }
+                  if (el) {
+                    el.focus();
+                    var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+                    if (setter) setter.call(el, val); else el.value = val;
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                  }
+                })($escaped);
+                """.trimIndent(),
+                null
+            )
+        }
+    }
 
     val finishAndFlush = {
         YouTubeSessionHelper.flushCookies()
@@ -152,7 +191,7 @@ fun YouTubeLoginDialog(
                         text = if (useQrMode) {
                             "QR kodu telefonla okut, ardından profilini seçip Tamam'a bas. Şifren TV'den asla çıkmaz."
                         } else {
-                            "Google hesabınla giriş yapıp Tamam'a bas. TV PRO hiçbir verini okumaz."
+                            "Google hesabınla giriş yapıp Tamam'a bas. Telefonundaki Wi-Fi Web Panelinden klavyeyle direkt yazabilirsin."
                         },
                         color = TvColors.TextSecondary,
                         fontSize = 12.sp
@@ -171,6 +210,7 @@ fun YouTubeLoginDialog(
             AndroidView(
                 factory = { ctx ->
                     WebView(ctx).apply {
+                        loginWebViewRef = this
                         layoutParams = ViewGroup.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.MATCH_PARENT
