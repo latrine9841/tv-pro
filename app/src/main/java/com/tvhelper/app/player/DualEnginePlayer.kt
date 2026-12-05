@@ -10,10 +10,12 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import java.io.ByteArrayInputStream
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -635,33 +637,44 @@ private fun OfficialYouTubeIframePlayer(
                                     st.id = 'tvpro-fs-css';
                                     st.innerHTML = [
                                       'html,body{background:#000!important;overflow:hidden!important;margin:0!important;padding:0!important;width:100vw!important;height:100vh!important;}',
-                                      'ytm-mobile-topbar-renderer,ytm-item-section-renderer,.related-chips-slot-wrapper,.watch-below-the-player,#header-bar,.ytp-chrome-top,.ytp-chrome-bottom,.player-controls-content{display:none!important;opacity:0!important;}',
-                                      '.player-container,#player-container-id,#player,ytm-player,.html5-video-player{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;max-width:100vw!important;max-height:100vh!important;margin:0!important;padding:0!important;background:#000!important;z-index:2147483640!important;}',
-                                      'video.html5-main-video{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;object-fit:contain!important;background:#000!important;z-index:2147483647!important;}'
+                                      'ytm-mobile-topbar-renderer,ytm-item-section-renderer,ytm-single-column-watch-next-results-renderer,.related-chips-slot-wrapper,.watch-below-the-player,#header-bar,.ytp-chrome-top,.ytp-chrome-bottom,.player-controls-content,.ytm-autonav-bar{display:none!important;opacity:0!important;}',
+                                      '.player-container,#player-container-id,#player,ytm-player,.player-size,.html5-video-player{position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;max-width:100vw!important;max-height:100vh!important;padding-bottom:0!important;margin:0!important;padding:0!important;background:#000!important;z-index:2147483640!important;}',
+                                      '.html5-video-container,video.html5-main-video{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;object-fit:contain!important;background:#000!important;z-index:2147483647!important;}'
                                     ].join(' ');
                                     document.head.appendChild(st);
                                   }
                                   if (window._tvproWatchMon) clearInterval(window._tvproWatchMon);
                                   var tries = 0;
+                                  var fsClicked = false;
                                   window._tvproWatchMon = setInterval(function(){
                                     tries++;
                                     try {
+                                      var unmuteBtn = document.querySelector('.ytp-unmute, .ytp-mute-button[aria-label*="Sesi"], .ytp-mute-button[aria-label*="Unmute"], button[aria-label*="Sesi aç"], button[aria-label*="Sesini aç"], button[aria-label*="Unmute"]');
+                                      if (unmuteBtn) { try { unmuteBtn.click(); } catch(_) {} }
                                       var v = document.querySelector('video');
                                       if (v) {
                                         if (v.muted) v.muted = false;
+                                        if (v.volume < 1) v.volume = 1.0;
+                                        v.style.setProperty('position', 'fixed', 'important');
+                                        v.style.setProperty('top', '0px', 'important');
+                                        v.style.setProperty('left', '0px', 'important');
+                                        v.style.setProperty('width', '100vw', 'important');
+                                        v.style.setProperty('height', '100vh', 'important');
                                         if (v.paused) {
                                           var playBtn = document.querySelector('.ytp-large-play-button, .ytp-play-button, button[aria-label*="Play"], button[aria-label*="Oynat"]');
                                           if (playBtn) playBtn.click();
                                           else v.play().catch(function(){});
                                         }
-                                        var fsBtn = document.querySelector('.fullscreen-icon, .ytp-fullscreen-button');
-                                        if (fsBtn && tries <= 4) { try { fsBtn.click(); } catch(_) {} }
-                                        if (!v.paused && v.videoWidth > 0) {
+                                        if (!fsClicked && v.readyState >= 2) {
+                                          var fsBtn = document.querySelector('.fullscreen-icon, .icon-button.fullscreen-icon, .ytp-fullscreen-button, button[aria-label*="Tam ekran"], button[aria-label*="Fullscreen"]');
+                                          if (fsBtn) { fsClicked = true; try { fsBtn.click(); } catch(_) {} }
+                                        }
+                                        if (!v.paused && !v.muted && v.videoWidth > 0 && tries > 8) {
                                           if (window.TvProYtBridge) window.TvProYtBridge.onEmbedReady();
                                           clearInterval(window._tvproWatchMon);
                                         }
                                       }
-                                      if (tries > 25) clearInterval(window._tvproWatchMon);
+                                      if (tries > 40) clearInterval(window._tvproWatchMon);
                                     } catch(_) {}
                                   }, 350);
                                 })();
@@ -830,10 +843,27 @@ private fun OfficialWebChannelPlayer(
                         }
                     }
                     webViewClient = object : WebViewClient() {
-                        override fun onPageFinished(view: WebView?, finishedUrl: String?) {
-                            super.onPageFinished(view, finishedUrl)
-                            isLoading = false
-                            onPlaying()
+                        private val blockedHosts = listOf(
+                            "doubleclick.net", "googlesyndication.com", "googletagservices.com",
+                            "medyanetads.com", "taboola.com", "qovani.com", "useinsider.com",
+                            "criteo.net", "4dex.io", "netmera-web.com", "googletagmanager.com",
+                            "google-analytics.com", "btloader.com", "cookielaw.org",
+                            "fundingchoicesmessages.google.com", "bluekai.com", "bkrtx.com",
+                            "facebook.net", "ampproject.org", "yandex"
+                        )
+
+                        override fun shouldInterceptRequest(
+                            view: WebView?,
+                            request: WebResourceRequest?
+                        ): WebResourceResponse? {
+                            val host = request?.url?.host?.lowercase().orEmpty()
+                            if (blockedHosts.any { host.contains(it) }) {
+                                return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
+                            }
+                            return super.shouldInterceptRequest(view, request)
+                        }
+
+                        private fun injectWebPlayerScript(view: WebView?) {
                             view?.evaluateJavascript(
                                 """
                                 (function(){
@@ -841,8 +871,8 @@ private fun OfficialWebChannelPlayer(
                                     var st = document.createElement('style');
                                     st.id = 'tvpro-web-fs';
                                     st.innerHTML = [
-                                      'html,body{background:#000!important;overflow:hidden!important;margin:0!important;padding:0!important;}',
-                                      'header,footer,nav,.header,.adv,.adv-block,#onetrust-consent-sdk,.fc-consent-root,.live,.section-cnnshorts{display:none!important;}',
+                                      'html,body{background:#000!important;overflow:hidden!important;margin:0!important;padding:0!important;width:100vw!important;height:100vh!important;}',
+                                      'header,footer,nav,.header,.adv,.adv-block,#onetrust-consent-sdk,.fc-consent-root,.live,.section-live-new,.section-cnnshorts,.category-header{display:none!important;}',
                                       '.video-widget-player,.player-wrapper,.player-items,.player-container,video{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;max-width:100vw!important;max-height:100vh!important;margin:0!important;padding:0!important;background:#000!important;z-index:2147483640!important;}',
                                       'video{object-fit:contain!important;z-index:2147483647!important;}'
                                     ].join(' ');
@@ -858,22 +888,38 @@ private fun OfficialWebChannelPlayer(
                                       var v = document.querySelector('video');
                                       if (v) {
                                         if (v.muted) v.muted = false;
+                                        if (v.volume < 1) v.volume = 1.0;
                                         if (v.paused) {
-                                          var playBtn = document.querySelector('[class*="play"], button[aria-label*="Play"], button[aria-label*="Oynat"]');
+                                          var playBtn = document.querySelector('.vjs-big-play-button, .quark-play-btn, [class*="big-play"], [class*="play-btn"], [class*="playBtn"], button[aria-label*="Play"], button[aria-label*="Oynat"], .player-container');
                                           if (playBtn) playBtn.click();
-                                          else v.play().catch(function(){});
+                                          v.play().catch(function(){});
                                         }
-                                        if (!v.paused && v.videoWidth > 0) {
+                                        if (!v.paused && v.videoWidth > 0 && tries > 6) {
                                           clearInterval(window._tvproWebMon);
                                         }
+                                      } else {
+                                        var pc = document.querySelector('.vjs-big-play-button, .player-container, [data-video-widget]');
+                                        if (pc && tries % 2 === 0) pc.click();
                                       }
-                                      if (tries > 25) clearInterval(window._tvproWebMon);
+                                      if (tries > 40) clearInterval(window._tvproWebMon);
                                     } catch(_) {}
                                   }, 400);
                                 })();
                                 """.trimIndent(),
                                 null
                             )
+                        }
+
+                        override fun onPageCommitVisible(view: WebView?, visibleUrl: String?) {
+                            super.onPageCommitVisible(view, visibleUrl)
+                            injectWebPlayerScript(view)
+                        }
+
+                        override fun onPageFinished(view: WebView?, finishedUrl: String?) {
+                            super.onPageFinished(view, finishedUrl)
+                            isLoading = false
+                            onPlaying()
+                            injectWebPlayerScript(view)
                         }
 
                         override fun onReceivedError(

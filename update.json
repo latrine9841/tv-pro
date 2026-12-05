@@ -1,6 +1,6 @@
 {
-  "versionCode": 33,
-  "versionName": "2.6.3",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.6.3/TV-PRO.apk",
-  "releaseNotes": "• Telefon Web Panelinden TV'ye klavyeyle yazı gönderme eklendi (Google girişi çok kolay)\n• CNN Türk için kendi resmi web sayfası (cnnturk.com/canli-yayin) tam ekran WebView kaynağı olarak eklendi"
+  "versionCode": 34,
+  "versionName": "2.6.4",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.6.4/TV-PRO.apk",
+  "releaseNotes": "• Resmi Web TV reklam/takipçi engelleme ile çok daha hızlı açılır ve oynatıcıyı otomatik başlatır\n• YouTube oynatıcıda otomatik tam ekran ve ses açma (unmute) düzeltildi"
 }
