@@ -15,8 +15,8 @@ android {
         applicationId = "com.tvhelper.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = (project.findProperty("TVPRO_VERSION_CODE") as String?)?.toIntOrNull() ?: 9
-        versionName = (project.findProperty("TVPRO_VERSION_NAME") as String?) ?: "2.3.2"
+        versionCode = (project.findProperty("TVPRO_VERSION_CODE") as String?)?.toIntOrNull() ?: 10
+        versionName = (project.findProperty("TVPRO_VERSION_NAME") as String?) ?: "2.3.3"
     }
 
     signingConfigs {
