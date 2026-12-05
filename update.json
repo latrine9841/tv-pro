@@ -1,6 +1,6 @@
 {
-  "versionCode": 32,
-  "versionName": "2.6.2",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.6.2/TV-PRO.apk",
-  "releaseNotes": "• Resmi Hibrit Mimari: NewPipeExtractor kaldırıldı, WebChromeClient gerçek tam ekran (onShowCustomView) + hafif m.youtube.com oynatıcı eklendi\n• YouTube girişi gerçek CookieManager web oturumunu kullanır; Premium giriş yapıldığında reklamsız ve tam ekran çalışır"
+  "versionCode": 33,
+  "versionName": "2.6.3",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.6.3/TV-PRO.apk",
+  "releaseNotes": "• Telefon Web Panelinden TV'ye klavyeyle yazı gönderme eklendi (Google girişi çok kolay)\n• CNN Türk için kendi resmi web sayfası (cnnturk.com/canli-yayin) tam ekran WebView kaynağı olarak eklendi"
 }

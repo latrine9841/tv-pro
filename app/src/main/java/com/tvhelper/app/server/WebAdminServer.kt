@@ -313,6 +313,7 @@ class WebAdminServer(
                         "dashboard" -> onRemoteCommand(RemoteCommand.ShowDashboard)
                         "player" -> onRemoteCommand(RemoteCommand.ShowPlayer)
                         "app" -> onRemoteCommand(RemoteCommand.LaunchApp(req.target))
+                        "text" -> com.tvhelper.app.ui.RemoteTextBus.sendText(req.target)
                     }
                     jsonResponse(json.encodeToString(ApiMessage(true, "Komut TV'ye gönderildi")))
                 }

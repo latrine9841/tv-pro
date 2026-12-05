@@ -252,6 +252,13 @@
         </div>
       </div>
       <div class="card">
+        <h2>TV'ye Klavyeden Yaz (Google Girişi)</h2>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input id="remote-text-input" type="text" placeholder="E-posta veya şifre yaz..." style="flex:1;padding:10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;" />
+          <button class="btn" onclick="sendRemoteText()">TV'ye Yaz</button>
+        </div>
+      </div>
+      <div class="card">
         <h2>Tek Tıkla TV'de Aç</h2>
         <div id="remote-channels"></div>
       </div>
@@ -659,6 +666,14 @@
     async function sendRemote(action, target='') {
       const res = await api('/api/remote', { action, target });
       toast(res.message);
+    }
+
+    async function sendRemoteText() {
+      const inp = document.getElementById('remote-text-input');
+      const val = inp.value;
+      if (!val) return toast('Metin yazın');
+      await sendRemote('text', val);
+      inp.value = '';
     }
 
     async function importM3uUrl(replace) {

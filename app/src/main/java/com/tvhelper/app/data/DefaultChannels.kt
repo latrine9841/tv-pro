@@ -254,6 +254,7 @@ object DefaultChannels {
             epgId = "CNNTurk.tr",
             sources = listOf(
                 StreamSource("http://85.117.61.84/cnnturk/index.m3u8", StreamType.HLS, "1080p HLS"),
+                StreamSource("https://www.cnnturk.com/canli-yayin", StreamType.WEB_PAGE, "Resmi Web TV"),
                 StreamSource("https://www.youtube.com/@cnnturk/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             )
         ),

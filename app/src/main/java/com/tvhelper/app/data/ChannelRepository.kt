@@ -4,6 +4,7 @@ import android.content.Context
 import com.tvhelper.app.model.AppSettings
 import com.tvhelper.app.model.BackupPayload
 import com.tvhelper.app.model.Channel
+import com.tvhelper.app.model.StreamType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
@@ -61,7 +62,8 @@ class ChannelRepository(private val context: Context) {
                     }
                     val firstUrl = ch.sources.firstOrNull()?.url.orEmpty()
                     val needsStreamUpgrade =
-                        firstUrl.contains("youtube.com") && ch.id != "haberglobal" && ch.id != "bloomberght" && ch.id != "tv100" && ch.id != "ulketv" ||
+                        (ch.id == "cnnturk" && ch.sources.none { it.type == StreamType.WEB_PAGE }) ||
+                            firstUrl.contains("youtube.com") && ch.id != "haberglobal" && ch.id != "bloomberght" && ch.id != "tv100" && ch.id != "ulketv" ||
                             firstUrl.contains("ciner-live.daioncdn.net") ||
                             firstUrl.contains("turkmedya-live.ercdn.net") ||
                             firstUrl == "https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/showtv/showtv_1080p.m3u8" ||

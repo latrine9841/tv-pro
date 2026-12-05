@@ -5,7 +5,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class StreamType {
     HLS,          // .m3u8 / .mpd / direct stream played by Media3 ExoPlayer
-    YOUTUBE_LIVE  // Official YouTube channel live URL played via WebView / live embed
+    YOUTUBE_LIVE, // Official YouTube channel live URL played via WebView / live embed
+    WEB_PAGE      // Official broadcaster live web page played via WebView fullscreen
 }
 
 @Serializable
