@@ -1,6 +1,6 @@
 {
-  "versionCode": 34,
-  "versionName": "2.6.4",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.6.4/TV-PRO.apk",
-  "releaseNotes": "• Resmi Web TV reklam/takipçi engelleme ile çok daha hızlı açılır ve oynatıcıyı otomatik başlatır\n• YouTube oynatıcıda otomatik tam ekran ve ses açma (unmute) düzeltildi"
+  "versionCode": 35,
+  "versionName": "2.6.5",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.6.5/TV-PRO.apk",
+  "releaseNotes": "• YouTube tam ekran ve ses açma artık gerçek dokunuş (MotionEvent) ile tetiklenir; otomatik tam ekran ve sesli başlar, yan menüler gizlenir"
 }
