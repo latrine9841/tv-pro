@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,12 +45,16 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -87,6 +92,20 @@ fun SettingsScreen(
     var showYouTubeLogin by remember { mutableStateOf(false) }
     var showHomeInfoDialog by remember { mutableStateOf(false) }
     var sessionTick by remember { mutableStateOf(0) }
+    val backButtonFocus = remember { FocusRequester() }
+
+    BackHandler(enabled = !showYouTubeLogin && !showHomeInfoDialog) {
+        onBack()
+    }
+
+    LaunchedEffect(Unit) {
+        if (!BuildConfig.IS_MOBILE) {
+            try {
+                backButtonFocus.requestFocus()
+            } catch (_: Exception) {
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -125,7 +144,12 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    FocusablePillButton("Geri", Icons.AutoMirrored.Filled.ArrowBack, onClick = onBack)
+                    FocusablePillButton(
+                        text = "Geri",
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        onClick = onBack,
+                        modifier = Modifier.focusRequester(backButtonFocus)
+                    )
                     Spacer(Modifier.width(18.dp))
                     Text(
                         text = "TV PRO — Ayarlar",
@@ -209,7 +233,11 @@ fun SettingsScreen(
 
             // Right (or full-width on Mobile): Scrollable settings list
             LazyColumn(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .let {
+                        if (!BuildConfig.IS_MOBILE) it.focusProperties { left = backButtonFocus } else it
+                    },
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Theme Selector

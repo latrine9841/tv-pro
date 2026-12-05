@@ -383,7 +383,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             } else if (state.screen == AppScreen.SETTINGS) {
-                if (keyCode == KeyEvent.KEYCODE_BACK) {
+                if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_ESCAPE) {
                     viewModel.openDashboard()
                     return true
                 }

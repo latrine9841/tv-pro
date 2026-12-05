@@ -1,6 +1,6 @@
 {
-  "versionCode": 26,
-  "versionName": "2.5.10",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.5.10/TV-PRO.apk",
-  "releaseNotes": "• Mobilde video oynatıcı otomatik yatay moda geçer; Ana Ekran ve Ayarlar dikey/serbest kalır\n• Mobilde ekrana dokununca kontroller açılıp kapanır (4.5sn sonra otomatik gizlenir)"
+  "versionCode": 27,
+  "versionName": "2.5.11",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.5.11/TV-PRO.apk",
+  "releaseNotes": "• TV Ayarlar ekranında Geri ve Sol yön tuşu ile çıkış/odaklanma düzeltildi"
 }
