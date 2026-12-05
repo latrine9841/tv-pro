@@ -26,9 +26,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccessibilityNew
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -70,9 +72,11 @@ fun SettingsScreen(
     onSyncCloud: () -> Unit,
     onRefreshEpg: () -> Unit,
     onSyncOpenTr: () -> Unit,
-    onResetDefaults: () -> Unit
+    onResetDefaults: () -> Unit,
+    onShowToast: (String) -> Unit
 ) {
     val context = LocalContext.current
+    var showYouTubeLogin by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -307,6 +311,24 @@ fun SettingsScreen(
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         FocusablePillButton(
+                            text = "YouTube Premium Giriş",
+                            icon = Icons.Default.AccountCircle,
+                            onClick = { showYouTubeLogin = true }
+                        )
+                        FocusablePillButton(
+                            text = "YouTube Çıkış Yap",
+                            icon = Icons.Default.Logout,
+                            onClick = {
+                                YouTubeSessionHelper.clearAllSessionCookies()
+                                onShowToast("YouTube oturumu ve çerezler tamamen temizlendi")
+                            }
+                        )
+                    }
+                }
+
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FocusablePillButton(
                             text = "Gizlenenleri Geri Göster",
                             icon = Icons.Default.Visibility,
                             onClick = onUnhideAll
@@ -325,6 +347,13 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (showYouTubeLogin) {
+        YouTubeLoginDialog(onDismiss = {
+            showYouTubeLogin = false
+            onShowToast("YouTube oturumu kaydedildi")
+        })
     }
 }
 

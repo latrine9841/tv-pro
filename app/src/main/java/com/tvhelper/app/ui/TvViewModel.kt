@@ -17,6 +17,7 @@ import com.tvhelper.app.model.InstalledAppInfo
 import com.tvhelper.app.model.OtaUpdateInfo
 import com.tvhelper.app.model.RemoteCommand
 import com.tvhelper.app.player.AspectRatioMode
+import com.tvhelper.app.player.PictureMode
 import com.tvhelper.app.player.PlayerStatus
 import com.tvhelper.app.player.StreamResolver
 import com.tvhelper.app.model.StreamSource
@@ -63,6 +64,7 @@ data class TvUiState(
     val playerStatus: PlayerStatus = PlayerStatus.LOADING,
     val playerMessage: String? = null,
     val videoQualityLabel: String = "",
+    val availableQualities: List<Int> = emptyList(),
     val aspectRatioMode: AspectRatioMode = AspectRatioMode.FIT,
     val showInfoBar: Boolean = true,
     val showChannelDrawer: Boolean = false,
@@ -558,6 +560,47 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onVideoResolutionChanged(label: String) {
         _uiState.update { it.copy(videoQualityLabel = label) }
+    }
+
+    fun onAvailableQualitiesChanged(heights: List<Int>) {
+        _uiState.update { it.copy(availableQualities = heights) }
+    }
+
+    fun videoQualityDisplayLabel(): String {
+        return when (val m = _uiState.value.settings.videoQualityMode) {
+            "auto" -> "Otomatik"
+            "max" -> "En Yüksek (1080p–4K)"
+            else -> "${m}p Sabit"
+        }
+    }
+
+    fun cycleVideoQuality() {
+        val options = mutableListOf("auto", "max")
+        _uiState.value.availableQualities.forEach { h ->
+            val s = h.toString()
+            if (s !in options) options.add(s)
+        }
+        val current = _uiState.value.settings.videoQualityMode
+        val idx = options.indexOf(current)
+        val next = options[(idx + 1) % options.size]
+        val nextSettings = _uiState.value.settings.copy(videoQualityMode = next)
+        channelRepo.saveSettings(nextSettings)
+        _uiState.update { it.copy(settings = nextSettings) }
+        val label = when (next) {
+            "auto" -> "Otomatik (Hızlı)"
+            "max" -> "En Yüksek (1080p–4K)"
+            else -> "${next}p"
+        }
+        showToast("Yayın Kalitesi: $label")
+    }
+
+    fun cyclePictureMode() {
+        val current = PictureMode.fromId(_uiState.value.settings.pictureMode)
+        val next = current.next()
+        val nextSettings = _uiState.value.settings.copy(pictureMode = next.id)
+        channelRepo.saveSettings(nextSettings)
+        _uiState.update { it.copy(settings = nextSettings) }
+        showToast("Görüntü Modu: ${next.label}")
     }
 
     fun cycleAspectRatio() {

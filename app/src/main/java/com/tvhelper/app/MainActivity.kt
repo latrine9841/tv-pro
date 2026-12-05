@@ -87,10 +87,13 @@ class MainActivity : ComponentActivity() {
                             onAllSourcesFailed = { viewModel.onAllSourcesFailed(it) },
                             onStatusChanged = { st, msg -> viewModel.onPlayerStatusChanged(st, msg) },
                             onVideoResolutionChanged = { viewModel.onVideoResolutionChanged(it) },
+                            onAvailableQualitiesChanged = { viewModel.onAvailableQualitiesChanged(it) },
                             onSelectChannel = { viewModel.playChannel(it) },
                             onSelectCategory = { viewModel.selectCategory(it) },
                             onToggleFavorite = { viewModel.toggleFavorite(it) },
                             onCycleSource = { viewModel.cycleSourceManually() },
+                            onCycleVideoQuality = { viewModel.cycleVideoQuality() },
+                            onCyclePictureMode = { viewModel.cyclePictureMode() },
                             onCycleAspectRatio = { viewModel.cycleAspectRatio() },
                             onDismissQuickControls = { viewModel.toggleQuickControls(false) },
                             onOpenDashboard = { viewModel.openDashboard() }
@@ -130,7 +133,8 @@ class MainActivity : ComponentActivity() {
                             onSyncCloud = { viewModel.syncCloudNow() },
                             onRefreshEpg = { viewModel.refreshEpg() },
                             onSyncOpenTr = { viewModel.syncOpenTurkishM3u() },
-                            onResetDefaults = { viewModel.resetDefaults() }
+                            onResetDefaults = { viewModel.resetDefaults() },
+                            onShowToast = { viewModel.showToast(it) }
                         )
                     }
 

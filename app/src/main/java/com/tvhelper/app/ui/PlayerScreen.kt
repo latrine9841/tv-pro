@@ -34,11 +34,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -68,6 +70,7 @@ import androidx.compose.material.icons.filled.Close
 import com.tvhelper.app.model.Channel
 import com.tvhelper.app.model.ChannelEpgInfo
 import com.tvhelper.app.player.DualEnginePlayer
+import com.tvhelper.app.player.PictureMode
 import com.tvhelper.app.player.PlayerStatus
 import com.tvhelper.app.ui.theme.TvColors
 import java.text.SimpleDateFormat
@@ -82,10 +85,13 @@ fun PlayerScreen(
     onAllSourcesFailed: (String) -> Unit,
     onStatusChanged: (PlayerStatus, String?) -> Unit,
     onVideoResolutionChanged: (String) -> Unit,
+    onAvailableQualitiesChanged: (List<Int>) -> Unit,
     onSelectChannel: (Channel) -> Unit,
     onSelectCategory: (String) -> Unit,
     onToggleFavorite: (Channel) -> Unit,
     onCycleSource: () -> Unit,
+    onCycleVideoQuality: () -> Unit,
+    onCyclePictureMode: () -> Unit,
     onCycleAspectRatio: () -> Unit,
     onDismissQuickControls: () -> Unit = {},
     onOpenDashboard: () -> Unit
@@ -99,10 +105,13 @@ fun PlayerScreen(
                 sources = channel.sources,
                 activeSourceIndex = state.activeSourceIndex,
                 aspectRatioMode = state.aspectRatioMode,
+                videoQualityMode = state.settings.videoQualityMode,
+                pictureMode = PictureMode.fromId(state.settings.pictureMode),
                 onAutoFailover = onAutoFailover,
                 onAllSourcesFailed = onAllSourcesFailed,
                 onStatusChanged = onStatusChanged,
                 onVideoResolutionChanged = onVideoResolutionChanged,
+                onAvailableQualitiesChanged = onAvailableQualitiesChanged,
                 modifier = Modifier.fillMaxSize()
             )
         }
@@ -208,11 +217,21 @@ fun PlayerScreen(
         }
         // 6. Instant Quick Controls Dialog (opened with RIGHT button from ANY channel!)
         if (state.showQuickControls && channel != null) {
+            val qualityText = when (val m = state.settings.videoQualityMode) {
+                "auto" -> "Otomatik"
+                "max" -> "En Yüksek (1080p–4K)"
+                else -> "${m}p"
+            }
+            val picModeText = PictureMode.fromId(state.settings.pictureMode).label
             QuickControlsDialog(
                 channel = channel,
                 activeSourceIndex = state.activeSourceIndex,
+                qualityLabel = qualityText,
+                pictureModeLabel = picModeText,
                 aspectRatioLabel = state.aspectRatioMode.label,
                 onCycleSource = onCycleSource,
+                onCycleVideoQuality = onCycleVideoQuality,
+                onCyclePictureMode = onCyclePictureMode,
                 onCycleAspectRatio = onCycleAspectRatio,
                 onToggleFavorite = { onToggleFavorite(channel) },
                 onOpenDashboard = {
@@ -229,8 +248,12 @@ fun PlayerScreen(
 private fun QuickControlsDialog(
     channel: Channel,
     activeSourceIndex: Int,
+    qualityLabel: String,
+    pictureModeLabel: String,
     aspectRatioLabel: String,
     onCycleSource: () -> Unit,
+    onCycleVideoQuality: () -> Unit,
+    onCyclePictureMode: () -> Unit,
     onCycleAspectRatio: () -> Unit,
     onToggleFavorite: () -> Unit,
     onOpenDashboard: () -> Unit,
@@ -283,6 +306,18 @@ private fun QuickControlsDialog(
                     icon = Icons.Default.SwapHoriz,
                     onClick = onCycleSource,
                     modifier = Modifier.fillMaxWidth().focusRequester(firstFocus)
+                )
+                FocusablePillButton(
+                    text = "Kalite: $qualityLabel",
+                    icon = Icons.Default.HighQuality,
+                    onClick = onCycleVideoQuality,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                FocusablePillButton(
+                    text = "Görüntü Modu: $pictureModeLabel",
+                    icon = Icons.Default.Tune,
+                    onClick = onCyclePictureMode,
+                    modifier = Modifier.fillMaxWidth()
                 )
                 FocusablePillButton(
                     text = "Ekran Oranı: $aspectRatioLabel",

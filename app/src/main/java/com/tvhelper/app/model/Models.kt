@@ -58,6 +58,8 @@ data class AppSettings(
     val hiddenAppPackages: List<String> = emptyList(),
     val customAppOrder: List<String> = emptyList(),
     val preferredSourceByChannel: Map<String, Int> = emptyMap(),
+    val videoQualityMode: String = "auto",  // "auto", "max", or height like "1080", "720"
+    val pictureMode: String = "normal",     // "normal", "sharp_hd", "vivid"
     val launcherTheme: String = "aurora",  // aurora, oled, ocean, graphite, crimson
     val overrideHomeButton: Boolean = true,
     // Free GitHub OTA & Cloud Sync settings (editable anytime from Web Panel / Mac / Windows!)
