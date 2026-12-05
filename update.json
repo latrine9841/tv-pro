@@ -1,6 +1,6 @@
 {
-  "versionCode": 11,
-  "versionName": "2.3.4",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.3.4/TV-PRO.apk",
-  "releaseNotes": "• Canlı TV izlerken kumandadaki Home (Ana Sayfa) tuşuna basınca direkt TV PRO ana sayfasına (Launcher) döner"
+  "versionCode": 12,
+  "versionName": "2.3.5",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.3.5/TV-PRO.apk",
+  "releaseNotes": "• Kanal bazlı kalıcı kaynak tercihi: seçtiğin kaynak kanal değişince veya uygulama kapanıp açılınca korunur\n• Show TV (resmi 1080p daioncdn), NOW (resmi 1080p daioncdn), ATV (adaptif master HLS) ve Haber Global (YouTube 1080p HD) yenilendi"
 }

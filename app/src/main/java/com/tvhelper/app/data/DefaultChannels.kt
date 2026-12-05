@@ -37,8 +37,8 @@ object DefaultChannels {
             logoUrl = "$LOGO_CDN/atv-tr.png",
             epgId = "ATV.tr",
             sources = listOf(
-                StreamSource("https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_1080p.m3u8", StreamType.HLS, "1080p HLS"),
-                StreamSource("https://www.youtube.com/@atv/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
+                StreamSource("https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv.m3u8", StreamType.HLS, "Resmi HLS"),
+                StreamSource("https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_1080p.m3u8", StreamType.HLS, "1080p Yedek")
             ),
             isFavorite = true
         ),
@@ -63,8 +63,8 @@ object DefaultChannels {
             logoUrl = "$LOGO_CDN/show-tr.png",
             epgId = "ShowTV.tr",
             sources = listOf(
-                StreamSource("https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/showtv/showtv_1080p.m3u8", StreamType.HLS, "1080p HLS"),
-                StreamSource("https://www.youtube.com/@showtv/live", StreamType.YOUTUBE_LIVE, "YouTube HLS Yedek")
+                StreamSource("https://ciner.daioncdn.net/showtv/showtv.m3u8?ce=3&app=4bc856ef-4c68-4a94-bc87-37dfaaa66558", StreamType.HLS, "Resmi 1080p HLS"),
+                StreamSource("https://www.youtube.com/@showtv/live", StreamType.YOUTUBE_LIVE, "YouTube 1080p")
             ),
             isFavorite = true
         ),
@@ -88,8 +88,8 @@ object DefaultChannels {
             logoUrl = "$LOGO_CDN/now-tr.png",
             epgId = "NOW.tr",
             sources = listOf(
-                StreamSource("https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_720p.m3u8", StreamType.HLS, "720p HLS"),
-                StreamSource("https://www.youtube.com/@nowtvturkiye/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
+                StreamSource("https://nowtv.daioncdn.net/nowtv/nowtv.m3u8?ce=3&app=65fa8997-2b2f-4529-85ea-84318628a608&st=SY3AP1vtKEP2WIyEGPK4Rg&e=1796499264", StreamType.HLS, "Resmi 1080p HLS"),
+                StreamSource("https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_720p.m3u8", StreamType.HLS, "720p Yedek")
             )
         ),
         Channel(
@@ -301,8 +301,8 @@ object DefaultChannels {
             logoUrl = "$LOGO_CDN/haber-global-tr.png",
             epgId = "HaberGlobal.tr",
             sources = listOf(
-                StreamSource("https://tv.ensonhaber.com/haberglobal/haberglobal.m3u8", StreamType.HLS, "720p HLS"),
-                StreamSource("https://www.youtube.com/@HaberGlobal/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
+                StreamSource("https://www.youtube.com/@HaberGlobal/live", StreamType.YOUTUBE_LIVE, "YouTube 1080p"),
+                StreamSource("https://tv.ensonhaber.com/haberglobal/haberglobal.m3u8", StreamType.HLS, "HLS Yedek")
             )
         ),
         Channel(
