@@ -474,7 +474,7 @@ private fun OfficialYouTubeIframePlayer(
                   modestbranding: 1,
                   iv_load_policy: 3,
                   fs: 0,
-                  origin: 'https://www.youtube.com'
+                  origin: 'https://latrine9841.github.io'
                 },
                 events: {
                   onReady: function(e) {
@@ -493,7 +493,7 @@ private fun OfficialYouTubeIframePlayer(
                     }
                   },
                   onError: function(e) {
-                    if (window.TvProBridge) window.TvProBridge.onError('Kod: ' + e.data);
+                    if (window.TvProBridge) window.TvProBridge.onError(String(e.data));
                   }
                 }
               });
@@ -503,6 +503,8 @@ private fun OfficialYouTubeIframePlayer(
         </html>
         """.trimIndent()
     }
+
+    var fallbackToYtTv by remember(videoId) { mutableStateOf(false) }
 
     LaunchedEffect(videoId) {
         isLoading = true
@@ -590,8 +592,21 @@ private fun OfficialYouTubeIframePlayer(
                             }
 
                             @JavascriptInterface
-                            fun onError(msg: String) {
-                                post { onError("Canlı yayın hatası ($msg)") }
+                            fun onError(code: String) {
+                                post {
+                                    // If YouTube restricts third-party IFrame embed (101/150/152/153),
+                                    // switch seamlessly inside the same WebView to YouTube TV player (uses Premium session!)
+                                    if (!fallbackToYtTv) {
+                                        fallbackToYtTv = true
+                                        settings.userAgentString =
+                                            "Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) 85.0.4183.93/6.5 TV Safari/537.36"
+                                        loadUrl("https://www.youtube.com/tv#/watch?v=$videoId")
+                                        isLoading = false
+                                        onPlaying()
+                                    } else {
+                                        onError("Canlı yayın hatası (Kod: $code)")
+                                    }
+                                }
                             }
                         },
                         "TvProBridge"
@@ -609,13 +624,14 @@ private fun OfficialYouTubeIframePlayer(
                         }
                     }
                     tag = videoId
-                    loadDataWithBaseURL("https://www.youtube.com", playerHtml, "text/html", "UTF-8", null)
+                    loadDataWithBaseURL("https://latrine9841.github.io", playerHtml, "text/html", "UTF-8", null)
                 }
             },
             update = { webView ->
                 if (webView.tag != videoId) {
                     webView.tag = videoId
-                    webView.loadDataWithBaseURL("https://www.youtube.com", playerHtml, "text/html", "UTF-8", null)
+                    fallbackToYtTv = false
+                    webView.loadDataWithBaseURL("https://latrine9841.github.io", playerHtml, "text/html", "UTF-8", null)
                 }
             },
             modifier = Modifier.fillMaxSize()
