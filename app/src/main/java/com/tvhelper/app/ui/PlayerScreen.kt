@@ -100,6 +100,7 @@ fun PlayerScreen(
     onCyclePictureMode: () -> Unit,
     onCycleAspectRatio: () -> Unit,
     onYoutubeInteractiveNeeded: (Boolean) -> Unit = {},
+    onYoutubeProfileSelected: (Int) -> Unit = {},
     onToggleYoutubeInteractive: () -> Unit = {},
     onPrevChannel: () -> Unit = {},
     onNextChannel: () -> Unit = {},
@@ -128,12 +129,14 @@ fun PlayerScreen(
                 videoQualityMode = state.settings.videoQualityMode,
                 pictureMode = PictureMode.fromId(state.settings.pictureMode),
                 youtubeInteractiveMode = state.youtubeInteractiveMode,
+                rememberedYoutubeProfileIndex = state.settings.youtubeProfileIndex,
                 onAutoFailover = onAutoFailover,
                 onAllSourcesFailed = onAllSourcesFailed,
                 onStatusChanged = onStatusChanged,
                 onVideoResolutionChanged = onVideoResolutionChanged,
                 onAvailableQualitiesChanged = onAvailableQualitiesChanged,
                 onYoutubeInteractiveNeeded = onYoutubeInteractiveNeeded,
+                onYoutubeProfileSelected = onYoutubeProfileSelected,
                 modifier = Modifier.fillMaxSize()
             )
         }

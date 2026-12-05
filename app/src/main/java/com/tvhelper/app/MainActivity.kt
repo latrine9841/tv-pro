@@ -96,6 +96,7 @@ class MainActivity : ComponentActivity() {
                             onCyclePictureMode = { viewModel.cyclePictureMode() },
                             onCycleAspectRatio = { viewModel.cycleAspectRatio() },
                             onYoutubeInteractiveNeeded = { viewModel.setYoutubeInteractiveMode(it) },
+                            onYoutubeProfileSelected = { viewModel.saveYoutubeProfileIndex(it) },
                             onToggleYoutubeInteractive = { viewModel.setYoutubeInteractiveMode(true) },
                             onPrevChannel = { viewModel.prevChannel() },
                             onNextChannel = { viewModel.nextChannel() },

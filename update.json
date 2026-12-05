@@ -1,6 +1,6 @@
 {
-  "versionCode": 20,
-  "versionName": "2.5.4",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.5.4/TV-PRO.apk",
-  "releaseNotes": "• Android TV 10 (KM1) için dinamik Home Launcher paket algılama + 260ms retry (Home tuşu artık TV PRO'yu açar)\n• 'Varsayılan Ana Ekran' butonu Android TV 10'da boş ekran yerine net yönlendirme penceresi açar"
+  "versionCode": 21,
+  "versionName": "2.5.5",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.5.5/TV-PRO.apk",
+  "releaseNotes": "• ACİL DÜZELTME: Canlı yayınlarda döngüye (loop) yol açan SimpleCache kaldırıldı; doğrudan OkHttp bağlantı havuzuyla canlı akış kesintisiz oynar\n• YouTube profil seçimi kalıcı olarak hatırlanır: 1 kez seçtiğinde kanal değiştirsen de çıkıp girsen de TV PRO profili otomatik seçer"
 }
