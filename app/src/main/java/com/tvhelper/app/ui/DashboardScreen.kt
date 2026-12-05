@@ -1,11 +1,14 @@
 package com.tvhelper.app.ui
 
-import androidx.compose.foundation.ExperimentalFoundationApi
+import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -320,7 +323,6 @@ private fun SectionHeader(title: String, accent: Color, hint: String = "") {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RecentChannelTile(
     channel: Channel,
@@ -353,7 +355,7 @@ private fun RecentChannelTile(
             )
             .onFocusChanged { focused = it.isFocused }
             .focusable()
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .tvRemoteClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(16.dp)
     ) {
         Column(
@@ -365,7 +367,7 @@ private fun RecentChannelTile(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ChannelLogoBadge(channel = channel, sizeDp = 48)
+                ChannelLogoBadge(channel = channel, sizeDp = 56)
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
@@ -405,7 +407,6 @@ private fun RecentChannelTile(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ChannelTile(
     channel: Channel,
@@ -433,7 +434,7 @@ private fun ChannelTile(
             )
             .onFocusChanged { focused = it.isFocused }
             .focusable()
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .tvRemoteClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(12.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
@@ -442,7 +443,7 @@ private fun ChannelTile(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ChannelLogoBadge(channel = channel, sizeDp = 40)
+            ChannelLogoBadge(channel = channel, sizeDp = 48)
             Text(
                 text = "#${channel.number}",
                 color = if (focused) accent else TvColors.TextSecondary,
@@ -461,7 +462,6 @@ private fun ChannelTile(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun LauncherAppTile(
     app: InstalledAppInfo,
@@ -490,7 +490,7 @@ private fun LauncherAppTile(
             )
             .onFocusChanged { focused = it.isFocused }
             .focusable()
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .tvRemoteClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(12.dp)
     ) {
         if (app.isPinned) {
@@ -569,16 +569,24 @@ fun ChannelLogoBadge(channel: Channel, sizeDp: Int) {
     Box(
         modifier = Modifier
             .size(sizeDp.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(bgColor),
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0xFF1B243B))
+            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(12.dp)),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = shortLabel,
-            color = Color.White,
-            fontSize = (sizeDp / 3).sp,
-            fontWeight = FontWeight.ExtraBold
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(bgColor.copy(alpha = 0.35f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = shortLabel,
+                color = Color.White,
+                fontSize = (sizeDp / 3).sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
         if (channel.logoUrl.isNotBlank()) {
             AsyncImage(
                 model = channel.logoUrl,
@@ -586,11 +594,57 @@ fun ChannelLogoBadge(channel: Channel, sizeDp: Int) {
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.White.copy(alpha = 0.92f))
-                    .padding(5.dp)
+                    .background(Color(0xFF1A2236))
+                    .padding(4.dp)
             )
         }
     }
+}
+
+/**
+ * Reliable Android TV D-Pad click + hardware long-press modifier.
+ * Holding OK/Enter (repeatCount >= 3 or isLongPress) OR pressing Menu opens onLongClick.
+ */
+@Composable
+private fun Modifier.tvRemoteClickable(
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
+): Modifier {
+    var longPressConsumed by remember { mutableStateOf(false) }
+    return this
+        .onPreviewKeyEvent { keyEvent ->
+            val native = keyEvent.nativeKeyEvent
+            val code = native.keyCode
+            val isOk = code == AndroidKeyEvent.KEYCODE_DPAD_CENTER || code == AndroidKeyEvent.KEYCODE_ENTER
+            when {
+                code == AndroidKeyEvent.KEYCODE_MENU && native.action == AndroidKeyEvent.ACTION_DOWN -> {
+                    onLongClick()
+                    true
+                }
+                isOk && native.action == AndroidKeyEvent.ACTION_DOWN -> {
+                    if (native.isLongPress || native.repeatCount >= 3) {
+                        if (!longPressConsumed) {
+                            longPressConsumed = true
+                            onLongClick()
+                        }
+                        true
+                    } else {
+                        false
+                    }
+                }
+                isOk && native.action == AndroidKeyEvent.ACTION_UP -> {
+                    if (longPressConsumed) {
+                        longPressConsumed = false
+                        true
+                    } else {
+                        onClick()
+                        true
+                    }
+                }
+                else -> false
+            }
+        }
+        .clickable(onClick = onClick)
 }
 
 @Composable
@@ -615,21 +669,25 @@ private fun ContextMenuOverlay(
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xAD040710)),
-        contentAlignment = Alignment.Center
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .width(380.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(TvColors.Surface)
-                .border(1.5.dp, TvColors.AccentCyan.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
-                .padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .fillMaxSize()
+                .background(Color(0xAD040710)),
+            contentAlignment = Alignment.Center
         ) {
+            Column(
+                modifier = Modifier
+                    .width(400.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(TvColors.Surface)
+                    .border(1.5.dp, TvColors.AccentCyan.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
+                    .padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
             when (target) {
                 is ContextMenuTarget.AppItem -> {
                     val app = target.app
@@ -700,11 +758,11 @@ private fun ContextMenuOverlay(
                 icon = Icons.Default.Close,
                 onClick = onDismiss
             )
+            }
         }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ContextMenuAction(
     label: String,
@@ -728,7 +786,7 @@ private fun ContextMenuAction(
             )
             .onFocusChanged { focused = it.isFocused }
             .focusable()
-            .combinedClickable(onClick = onClick)
+            .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

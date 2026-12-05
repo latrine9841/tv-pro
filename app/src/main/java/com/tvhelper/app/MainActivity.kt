@@ -25,15 +25,21 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -86,6 +92,7 @@ class MainActivity : ComponentActivity() {
                             onToggleFavorite = { viewModel.toggleFavorite(it) },
                             onCycleSource = { viewModel.cycleSourceManually() },
                             onCycleAspectRatio = { viewModel.cycleAspectRatio() },
+                            onDismissQuickControls = { viewModel.toggleQuickControls(false) },
                             onOpenDashboard = { viewModel.openDashboard() }
                         )
 
@@ -127,72 +134,85 @@ class MainActivity : ComponentActivity() {
                         )
                     }
 
-                    // OTA Update Modal Dialog
+                    // OTA Update Modal Dialog (focus strictly trapped inside Dialog!)
                     state.availableUpdate?.let { update ->
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(Color(0xB8040710)),
-                            contentAlignment = Alignment.Center
+                        val updateBtnFocus = remember { FocusRequester() }
+                        LaunchedEffect(update) {
+                            try {
+                                updateBtnFocus.requestFocus()
+                            } catch (_: Exception) {
+                            }
+                        }
+                        Dialog(
+                            onDismissRequest = { viewModel.dismissUpdateDialog() },
+                            properties = DialogProperties(usePlatformDefaultWidth = false)
                         ) {
-                            Column(
+                            Box(
                                 modifier = Modifier
-                                    .width(520.dp)
-                                    .clip(RoundedCornerShape(22.dp))
-                                    .background(TvColors.Surface)
-                                    .border(2.dp, TvColors.AccentCyan, RoundedCornerShape(22.dp))
-                                    .padding(28.dp)
+                                    .fillMaxSize()
+                                    .background(Color(0xB8040710)),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    text = "TV PRO — Yeni Güncelleme Hazır!",
-                                    color = TvColors.AccentCyan,
-                                    fontSize = 22.sp,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                                Spacer(Modifier.height(8.dp))
-                                Text(
-                                    text = "Sürüm v${update.versionName} (Mevcut: v${BuildConfig.VERSION_NAME})",
-                                    color = Color.White,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                if (update.releaseNotes.isNotBlank()) {
-                                    Spacer(Modifier.height(10.dp))
+                                Column(
+                                    modifier = Modifier
+                                        .width(520.dp)
+                                        .clip(RoundedCornerShape(22.dp))
+                                        .background(TvColors.Surface)
+                                        .border(2.dp, TvColors.AccentCyan, RoundedCornerShape(22.dp))
+                                        .padding(28.dp)
+                                ) {
                                     Text(
-                                        text = update.releaseNotes,
-                                        color = TvColors.TextSecondary,
-                                        fontSize = 14.sp
-                                    )
-                                }
-                                Spacer(Modifier.height(20.dp))
-                                if (state.isDownloadingUpdate) {
-                                    Text(
-                                        text = "Yeni APK indiriliyor... %${state.updateDownloadProgress}",
-                                        color = Color.White,
-                                        fontSize = 14.sp
+                                        text = "TV PRO — Yeni Güncelleme Hazır!",
+                                        color = TvColors.AccentCyan,
+                                        fontSize = 22.sp,
+                                        fontWeight = FontWeight.ExtraBold
                                     )
                                     Spacer(Modifier.height(8.dp))
-                                    LinearProgressIndicator(
-                                        progress = { state.updateDownloadProgress / 100f },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(8.dp)
-                                            .clip(RoundedCornerShape(6.dp)),
-                                        color = TvColors.AccentCyan,
-                                        trackColor = Color.White.copy(alpha = 0.15f)
+                                    Text(
+                                        text = "Sürüm v${update.versionName} (Mevcut: v${BuildConfig.VERSION_NAME})",
+                                        color = Color.White,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold
                                     )
-                                } else {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                        FocusablePillButton(
-                                            text = "Şimdi İndir ve Kur",
-                                            icon = Icons.Default.SystemUpdate,
-                                            onClick = { viewModel.startOtaDownloadAndInstall() }
+                                    if (update.releaseNotes.isNotBlank()) {
+                                        Spacer(Modifier.height(10.dp))
+                                        Text(
+                                            text = update.releaseNotes,
+                                            color = TvColors.TextSecondary,
+                                            fontSize = 14.sp
                                         )
-                                        FocusablePillButton(
-                                            text = "Sonra",
-                                            icon = Icons.Default.Close,
-                                            onClick = { viewModel.dismissUpdateDialog() }
+                                    }
+                                    Spacer(Modifier.height(20.dp))
+                                    if (state.isDownloadingUpdate) {
+                                        Text(
+                                            text = "Yeni APK indiriliyor... %${state.updateDownloadProgress}",
+                                            color = Color.White,
+                                            fontSize = 14.sp
                                         )
+                                        Spacer(Modifier.height(8.dp))
+                                        LinearProgressIndicator(
+                                            progress = { state.updateDownloadProgress / 100f },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(8.dp)
+                                                .clip(RoundedCornerShape(6.dp)),
+                                            color = TvColors.AccentCyan,
+                                            trackColor = Color.White.copy(alpha = 0.15f)
+                                        )
+                                    } else {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                            FocusablePillButton(
+                                                text = "Şimdi İndir ve Kur",
+                                                icon = Icons.Default.SystemUpdate,
+                                                onClick = { viewModel.startOtaDownloadAndInstall() },
+                                                modifier = Modifier.focusRequester(updateBtnFocus)
+                                            )
+                                            FocusablePillButton(
+                                                text = "Sonra",
+                                                icon = Icons.Default.Close,
+                                                onClick = { viewModel.dismissUpdateDialog() }
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -285,9 +305,19 @@ class MainActivity : ComponentActivity() {
             }
 
             if (state.screen == AppScreen.PLAYER) {
-                if (state.showChannelDrawer) {
-                    if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                if (state.showQuickControls) {
+                    if (keyCode == KeyEvent.KEYCODE_BACK) {
+                        viewModel.toggleQuickControls(false)
+                        return true
+                    }
+                    return super.dispatchKeyEvent(event)
+                } else if (state.showChannelDrawer) {
+                    if (keyCode == KeyEvent.KEYCODE_BACK) {
                         viewModel.toggleChannelDrawer(false)
+                        return true
+                    }
+                    if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                        viewModel.toggleQuickControls(true)
                         return true
                     }
                 } else {
@@ -302,12 +332,15 @@ class MainActivity : ComponentActivity() {
                         }
                         KeyEvent.KEYCODE_DPAD_LEFT,
                         KeyEvent.KEYCODE_DPAD_CENTER,
-                        KeyEvent.KEYCODE_ENTER,
-                        KeyEvent.KEYCODE_MENU -> {
+                        KeyEvent.KEYCODE_ENTER -> {
                             viewModel.toggleChannelDrawer(true)
                             return true
                         }
-                        KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_INFO -> {
+                        KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MENU -> {
+                            viewModel.toggleQuickControls(true)
+                            return true
+                        }
+                        KeyEvent.KEYCODE_INFO -> {
                             viewModel.showInfoBarTemporarily()
                             return true
                         }

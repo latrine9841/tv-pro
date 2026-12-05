@@ -45,13 +45,19 @@ class ChannelRepository(private val context: Context) {
                 val fresh = DefaultChannels.byId[ch.id]
                 if (fresh != null) {
                     var nextCh = ch
-                    if (ch.logoUrl.isBlank() || ch.logoUrl.contains("wikimedia.org")) {
+                    if (ch.logoUrl.isBlank() ||
+                        ch.logoUrl.contains("wikimedia.org") ||
+                        ch.logoUrl.endsWith("/show-tv-tr.png") ||
+                        ch.logoUrl.endsWith("/trt-1-tr.png") ||
+                        ch.logoUrl.endsWith("/24-tv-tr.png")
+                    ) {
                         nextCh = nextCh.copy(logoUrl = fresh.logoUrl)
                         migrated = true
                     }
                     val firstUrl = ch.sources.firstOrNull()?.url.orEmpty()
                     val needsStreamUpgrade =
                         firstUrl.contains("youtube.com") ||
+                            firstUrl.contains("ciner-live.daioncdn.net") ||
                             firstUrl == "https://demiroren-live.daioncdn.net/kanald/kanald.m3u8" ||
                             firstUrl == "https://dogus-live.daioncdn.net/startv/startv.m3u8" ||
                             firstUrl == "https://dogus-live.daioncdn.net/ntv/ntv.m3u8" ||

@@ -66,6 +66,7 @@ data class TvUiState(
     val aspectRatioMode: AspectRatioMode = AspectRatioMode.FIT,
     val showInfoBar: Boolean = true,
     val showChannelDrawer: Boolean = false,
+    val showQuickControls: Boolean = false,
     val selectedCategory: String = "Tümü",
     val numberBuffer: String = "",
     val epgTick: Int = 0,
@@ -575,7 +576,14 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleChannelDrawer(show: Boolean? = null) {
         _uiState.update {
             val next = show ?: !it.showChannelDrawer
-            it.copy(showChannelDrawer = next, showInfoBar = if (next) false else it.showInfoBar)
+            it.copy(showChannelDrawer = next, showQuickControls = false, showInfoBar = if (next) false else it.showInfoBar)
+        }
+    }
+
+    fun toggleQuickControls(show: Boolean? = null) {
+        _uiState.update {
+            val next = show ?: !it.showQuickControls
+            it.copy(showQuickControls = next, showChannelDrawer = if (next) false else it.showChannelDrawer)
         }
     }
 
