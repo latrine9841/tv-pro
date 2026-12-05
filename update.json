@@ -1,6 +1,6 @@
 {
-  "versionCode": 7,
-  "versionName": "2.3.0",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.3.0/TV-PRO.apk",
-  "releaseNotes": "• R8 tam derleme optimizasyonu (3-4x daha hızlı Compose & daha küçük APK)\n• 128px GPU-dostu logo önbelleği + 3 hafif şeritli akıcı Launcher\n• CNBC-e (1080p), çalışan Kanal 7, TGRT Haber, TRT Müzik, Kral Pop TV, PowerTürk TV eklendi; bozuk 4 kanal temizlendi"
+  "versionCode": 8,
+  "versionName": "2.3.1",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.3.1/TV-PRO.apk",
+  "releaseNotes": "• TLC, DMAX, TV 8.5, 360, 24 TV (doğrulanmış resmi HLS) ile Beyaz TV, Bloomberg HT, TV100, Ülke TV eklendi (toplam 41 kanal)"
 }

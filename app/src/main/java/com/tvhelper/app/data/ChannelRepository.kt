@@ -58,6 +58,7 @@ class ChannelRepository(private val context: Context) {
                     val needsStreamUpgrade =
                         firstUrl.contains("youtube.com") ||
                             firstUrl.contains("ciner-live.daioncdn.net") ||
+                            firstUrl.contains("turkmedya-live.ercdn.net") ||
                             firstUrl == "https://kanal7.blutv.com/blutv_kanal7_live/live.m3u8" ||
                             firstUrl == "https://demiroren-live.daioncdn.net/kanald/kanald.m3u8" ||
                             firstUrl == "https://dogus-live.daioncdn.net/startv/startv.m3u8" ||
@@ -73,9 +74,13 @@ class ChannelRepository(private val context: Context) {
                     ch
                 }
             }
-            // Add newly verified v2.3 channels if not present yet
+            // Add newly added channels if not present yet
             val existingIds = updated.map { it.id }.toSet()
-            val newChannels = listOf("cnbce", "tgrthaber", "trtmuzik", "kralpop", "powerturk")
+            val newChannels = listOf(
+                "tlc", "dmax", "tv85", "tv360", "beyaztv",
+                "tv24", "bloomberght", "tv100", "ulketv",
+                "cnbce", "tgrthaber", "trtmuzik", "kralpop", "powerturk"
+            )
                 .filter { it !in existingIds }
                 .mapNotNull { DefaultChannels.byId[it] }
             val finalChannels = if (newChannels.isNotEmpty()) {

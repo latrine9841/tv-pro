@@ -150,6 +150,62 @@ object DefaultChannels {
                 StreamSource("https://www.youtube.com/@trt2/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             )
         ),
+        Channel(
+            id = "tlc",
+            number = 12,
+            name = "TLC",
+            category = "Ulusal",
+            logoUrl = "$LOGO_CDN/tlc-tr.png",
+            epgId = "TLC.tr",
+            sources = listOf(
+                StreamSource("https://dogus.daioncdn.net/tlc/tlc.m3u8?ce=3&app=1aca0aa1-06e3-41ff-a8e5-38d7df475469", StreamType.HLS, "Resmi HLS")
+            )
+        ),
+        Channel(
+            id = "dmax",
+            number = 13,
+            name = "DMAX",
+            category = "Ulusal",
+            logoUrl = "$LOGO_CDN/dmax-tr.png",
+            epgId = "DMAX.tr",
+            sources = listOf(
+                StreamSource("https://dogus.daioncdn.net/dmax/dmax.m3u8?ce=3&app=5a02c599-d17e-4982-9b04-090934d51af7", StreamType.HLS, "Resmi HLS")
+            )
+        ),
+        Channel(
+            id = "tv85",
+            number = 14,
+            name = "TV 8.5",
+            category = "Ulusal",
+            logoUrl = "$LOGO_CDN/tv-8-5-tr.png",
+            epgId = "TV85.tr",
+            sources = listOf(
+                StreamSource("https://tv8.daioncdn.net/tv8bucuk/tv8bucuk.m3u8?app=tv8bucuk_web&ce=3", StreamType.HLS, "Resmi HLS")
+            )
+        ),
+        Channel(
+            id = "tv360",
+            number = 15,
+            name = "360",
+            category = "Ulusal",
+            logoUrl = "$LOGO_CDN/360-tr.png",
+            epgId = "360.tr",
+            sources = listOf(
+                StreamSource("https://360tv-live.lg.mncdn.com/tv360_turkmedya/live.m3u8", StreamType.HLS, "Resmi HLS")
+            )
+        ),
+        Channel(
+            id = "beyaztv",
+            number = 16,
+            name = "Beyaz TV",
+            category = "Ulusal",
+            logoUrl = "$LOGO_CDN/beyaz-tv-tr.png",
+            epgId = "BeyazTV.tr",
+            sources = listOf(
+                StreamSource("https://mn-nl.mncdn.com/blutv_beyaztv2/live.m3u8", StreamType.HLS, "HLS"),
+                StreamSource("https://www.youtube.com/@beyaztv/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
+            )
+        ),
 
         // --- HABER ---
         Channel(
@@ -258,6 +314,50 @@ object DefaultChannels {
             epgId = "TGRTHaber.tr",
             sources = listOf(
                 StreamSource("https://canli.tgrthaber.com/tgrt.m3u8", StreamType.HLS, "720p HLS")
+            )
+        ),
+        Channel(
+            id = "tv24",
+            number = 22,
+            name = "24 TV",
+            category = "Haber",
+            logoUrl = "$LOGO_CDN/24-tr.png",
+            epgId = "24TV.tr",
+            sources = listOf(
+                StreamSource("https://kanal24-live.lg.mncdn.com/kanal24_turkmedya/live.m3u8", StreamType.HLS, "Resmi HLS")
+            )
+        ),
+        Channel(
+            id = "bloomberght",
+            number = 23,
+            name = "Bloomberg HT",
+            category = "Haber",
+            logoUrl = "$LOGO_CDN/bloomberg-ht-tr.png",
+            epgId = "BloombergHT.tr",
+            sources = listOf(
+                StreamSource("https://www.youtube.com/@BloombergHT/live", StreamType.YOUTUBE_LIVE, "YouTube HLS")
+            )
+        ),
+        Channel(
+            id = "tv100",
+            number = 24,
+            name = "TV100",
+            category = "Haber",
+            logoUrl = "$LOGO_CDN/tv100-tr.png",
+            epgId = "TV100.tr",
+            sources = listOf(
+                StreamSource("https://www.youtube.com/@tv100/live", StreamType.YOUTUBE_LIVE, "YouTube HLS")
+            )
+        ),
+        Channel(
+            id = "ulketv",
+            number = 25,
+            name = "Ülke TV",
+            category = "Haber",
+            logoUrl = "$LOGO_CDN/ulke-tv-tr.png",
+            epgId = "UlkeTV.tr",
+            sources = listOf(
+                StreamSource("https://www.youtube.com/@ulketv/live", StreamType.YOUTUBE_LIVE, "YouTube HLS")
             )
         ),
         Channel(
