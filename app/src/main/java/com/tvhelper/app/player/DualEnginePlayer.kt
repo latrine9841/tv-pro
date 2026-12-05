@@ -2,7 +2,9 @@ package com.tvhelper.app.player
 
 import android.annotation.SuppressLint
 import android.graphics.Color
+import android.os.SystemClock
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -604,6 +606,18 @@ private fun OfficialYouTubeIframePlayer(
                             fun onEmbedError() {
                                 post { onError("YouTube oynatılamadı") }
                             }
+
+                            @JavascriptInterface
+                            fun tapAt(normX: Float, normY: Float) {
+                                post {
+                                    if (width <= 0 || height <= 0) return@post
+                                    val px = (normX.coerceIn(0.01f, 0.99f)) * width
+                                    val py = (normY.coerceIn(0.01f, 0.99f)) * height
+                                    val now = SystemClock.uptimeMillis()
+                                    dispatchTouchEvent(MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, px, py, 0))
+                                    dispatchTouchEvent(MotionEvent.obtain(now, now + 45, MotionEvent.ACTION_UP, px, py, 0))
+                                }
+                            }
                         },
                         "TvProYtBridge"
                     )
@@ -637,7 +651,7 @@ private fun OfficialYouTubeIframePlayer(
                                     st.id = 'tvpro-fs-css';
                                     st.innerHTML = [
                                       'html,body{background:#000!important;overflow:hidden!important;margin:0!important;padding:0!important;width:100vw!important;height:100vh!important;}',
-                                      'ytm-mobile-topbar-renderer,ytm-item-section-renderer,ytm-single-column-watch-next-results-renderer,.related-chips-slot-wrapper,.watch-below-the-player,#header-bar,.ytp-chrome-top,.ytp-chrome-bottom,.player-controls-content,.ytm-autonav-bar{display:none!important;opacity:0!important;}',
+                                      'ytm-mobile-topbar-renderer,ytm-item-section-renderer,ytm-single-column-watch-next-results-renderer,ytm-two-column-watch-next-results-renderer,.watch-below-the-player,#header-bar,.ytm-autonav-bar,ytm-slim-video-metadata-section-renderer,ytm-engagement-panel-section-list-renderer{display:none!important;opacity:0!important;}',
                                       '.player-container,#player-container-id,#player,ytm-player,.player-size,.html5-video-player{position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;max-width:100vw!important;max-height:100vh!important;padding-bottom:0!important;margin:0!important;padding:0!important;background:#000!important;z-index:2147483640!important;}',
                                       '.html5-video-container,video.html5-main-video{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;object-fit:contain!important;background:#000!important;z-index:2147483647!important;}'
                                     ].join(' ');
@@ -645,38 +659,50 @@ private fun OfficialYouTubeIframePlayer(
                                   }
                                   if (window._tvproWatchMon) clearInterval(window._tvproWatchMon);
                                   var tries = 0;
-                                  var fsClicked = false;
+                                  var fsTapped = false;
+                                  var unmuteTapped = false;
+                                  function realTap(el) {
+                                    if (!el || !window.TvProYtBridge) return false;
+                                    var r = el.getBoundingClientRect();
+                                    if (r.width <= 0 || r.height <= 0) return false;
+                                    var nx = (r.left + r.width * 0.5) / Math.max(1, window.innerWidth);
+                                    var ny = (r.top + r.height * 0.5) / Math.max(1, window.innerHeight);
+                                    window.TvProYtBridge.tapAt(nx, ny);
+                                    return true;
+                                  }
                                   window._tvproWatchMon = setInterval(function(){
                                     tries++;
                                     try {
-                                      var unmuteBtn = document.querySelector('.ytp-unmute, .ytp-mute-button[aria-label*="Sesi"], .ytp-mute-button[aria-label*="Unmute"], button[aria-label*="Sesi aç"], button[aria-label*="Sesini aç"], button[aria-label*="Unmute"]');
-                                      if (unmuteBtn) { try { unmuteBtn.click(); } catch(_) {} }
                                       var v = document.querySelector('video');
                                       if (v) {
-                                        if (v.muted) v.muted = false;
-                                        if (v.volume < 1) v.volume = 1.0;
-                                        v.style.setProperty('position', 'fixed', 'important');
-                                        v.style.setProperty('top', '0px', 'important');
-                                        v.style.setProperty('left', '0px', 'important');
-                                        v.style.setProperty('width', '100vw', 'important');
-                                        v.style.setProperty('height', '100vh', 'important');
+                                        if (v.muted && !unmuteTapped) {
+                                          var unmuteBtn = document.querySelector('.ytp-unmute, .ytm-unmute-button, button[aria-label*="Sesi"], button[aria-label*="Unmute"], button[aria-label*="Mute"], [class*="unmute"]');
+                                          if (unmuteBtn && realTap(unmuteBtn)) {
+                                            unmuteTapped = true;
+                                          } else {
+                                            v.muted = false;
+                                          }
+                                        }
+                                        if (!v.muted && v.volume < 1) v.volume = 1.0;
                                         if (v.paused) {
                                           var playBtn = document.querySelector('.ytp-large-play-button, .ytp-play-button, button[aria-label*="Play"], button[aria-label*="Oynat"]');
-                                          if (playBtn) playBtn.click();
+                                          if (playBtn) realTap(playBtn);
                                           else v.play().catch(function(){});
                                         }
-                                        if (!fsClicked && v.readyState >= 2) {
+                                        if (!fsTapped && v.readyState >= 2) {
                                           var fsBtn = document.querySelector('.fullscreen-icon, .icon-button.fullscreen-icon, .ytp-fullscreen-button, button[aria-label*="Tam ekran"], button[aria-label*="Fullscreen"]');
-                                          if (fsBtn) { fsClicked = true; try { fsBtn.click(); } catch(_) {} }
+                                          if (fsBtn && realTap(fsBtn)) {
+                                            fsTapped = true;
+                                          }
                                         }
-                                        if (!v.paused && !v.muted && v.videoWidth > 0 && tries > 8) {
+                                        if (!v.paused && !v.muted && v.videoWidth > 0 && fsTapped && tries > 8) {
                                           if (window.TvProYtBridge) window.TvProYtBridge.onEmbedReady();
                                           clearInterval(window._tvproWatchMon);
                                         }
                                       }
-                                      if (tries > 40) clearInterval(window._tvproWatchMon);
+                                      if (tries > 35) clearInterval(window._tvproWatchMon);
                                     } catch(_) {}
-                                  }, 350);
+                                  }, 400);
                                 })();
                                 """.trimIndent(),
                                 null
