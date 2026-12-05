@@ -1,6 +1,6 @@
 {
-  "versionCode": 23,
-  "versionName": "2.5.7",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.5.7/TV-PRO.apk",
-  "releaseNotes": "• YouTube Error 153 düzeltildi: IFrame API + Referer/Origin doğrulaması ile tüm YouTube canlı yayınları sorunsuz açılır"
+  "versionCode": 24,
+  "versionName": "2.5.8",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.5.8/TV-PRO.apk",
+  "releaseNotes": "• Mobil dikey ekran tasarımı yenilendi: kompakt kanal bilgi çubuğu ve kaydırılabilir üst kontrol barı\n• Mobil ayarlar penceresi artık dışarı dokunarak veya X butonuyla kolayca kapatılabilir"
 }

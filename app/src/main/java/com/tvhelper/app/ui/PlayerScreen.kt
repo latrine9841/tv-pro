@@ -13,6 +13,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,12 +28,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Close
@@ -49,6 +54,7 @@ import androidx.compose.material.icons.filled.Tune
 import com.tvhelper.app.BuildConfig
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -249,15 +255,16 @@ fun PlayerScreen(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .background(Color(0xB8050812))
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                    .background(Color(0xC8050812))
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 FocusablePillButton("Kanallar", Icons.Default.List, onClick = onOpenChannelDrawer)
                 FocusablePillButton("Önceki", Icons.Default.SkipPrevious, onClick = onPrevChannel)
                 FocusablePillButton("Sonraki", Icons.Default.SkipNext, onClick = onNextChannel)
-                FocusablePillButton("Kalite", Icons.Default.Tune, onClick = onOpenQuickControls)
+                FocusablePillButton("Ayarlar", Icons.Default.Tune, onClick = onOpenQuickControls)
                 FocusablePillButton("Ana Ekran", Icons.Default.Home, onClick = onOpenDashboard)
             }
         }
@@ -342,25 +349,70 @@ private fun QuickControlsDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0x99040710)),
-            contentAlignment = Alignment.CenterEnd
+                .background(Color(0x99040710))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss
+                ),
+            contentAlignment = if (BuildConfig.IS_MOBILE) Alignment.Center else Alignment.CenterEnd
         ) {
-            Column(
-                modifier = Modifier
+            val cardModifier = if (BuildConfig.IS_MOBILE) {
+                Modifier
+                    .fillMaxWidth(0.90f)
+                    .widthIn(max = 360.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(TvColors.Surface)
+                    .border(1.5.dp, TvColors.AccentCyan.copy(alpha = 0.7f), RoundedCornerShape(20.dp))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {}
+                    )
+                    .verticalScroll(rememberScrollState())
+                    .padding(18.dp)
+            } else {
+                Modifier
                     .padding(end = 44.dp)
                     .width(340.dp)
                     .clip(RoundedCornerShape(20.dp))
                     .background(TvColors.Surface)
                     .border(1.5.dp, TvColors.AccentCyan.copy(alpha = 0.7f), RoundedCornerShape(20.dp))
-                    .padding(22.dp),
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {}
+                    )
+                    .padding(22.dp)
+            }
+            Column(
+                modifier = cardModifier,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    text = "${channel.number}. ${channel.name}",
-                    color = Color.White,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "${channel.number}. ${channel.name}",
+                        color = Color.White,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (BuildConfig.IS_MOBILE) {
+                        IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Kapat",
+                                tint = Color.White
+                            )
+                        }
+                    }
+                }
                 Text(
                     text = "Aktif Kaynak: $currentSourceLabel (${activeSourceIndex + 1}/$sourceCount)",
                     color = TvColors.AccentCyan,
@@ -448,6 +500,98 @@ private fun BottomChannelInfoBar(
 ) {
     val activeSource = channel.sources.getOrNull(activeSourceIndex)
     val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+
+    if (BuildConfig.IS_MOBILE) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(Color.Transparent, Color(0xEB050812))
+                    )
+                )
+                .padding(horizontal = 12.dp, vertical = 12.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(TvColors.Glass)
+                    .border(1.dp, TvColors.BorderSubtle, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ChannelLogoBadge(channel = channel, sizeDp = 38)
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = channel.name,
+                            color = Color.White,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(TvColors.LiveRed)
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(Modifier.size(5.dp).clip(CircleShape).background(Color.White))
+                            Spacer(Modifier.width(4.dp))
+                            Text("CANLI", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        if (videoQualityLabel.isNotBlank()) {
+                            Spacer(Modifier.width(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(5.dp))
+                                    .background(TvColors.AccentCyan.copy(alpha = 0.2f))
+                                    .border(1.dp, TvColors.AccentCyan.copy(alpha = 0.6f), RoundedCornerShape(5.dp))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = videoQualityLabel,
+                                    color = TvColors.AccentCyan,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
+                    }
+                    if (epgInfo.current != null) {
+                        val now = System.currentTimeMillis()
+                        val startStr = timeFmt.format(Date(epgInfo.current.startTimeMs))
+                        val endStr = timeFmt.format(Date(epgInfo.current.endTimeMs))
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "$startStr - $endStr  ${epgInfo.current.title}",
+                            color = TvColors.TextPrimary,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        LinearProgressIndicator(
+                            progress = { epgInfo.current.progressAt(now) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(3.dp)
+                                .clip(RoundedCornerShape(3.dp)),
+                            color = TvColors.AccentCyan,
+                            trackColor = Color.White.copy(alpha = 0.15f)
+                        )
+                    }
+                }
+            }
+        }
+        return
+    }
 
     Box(
         modifier = Modifier
