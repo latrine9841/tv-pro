@@ -254,13 +254,12 @@ fun SettingsScreen(
                                 text = "Uygulama İzni / Pil",
                                 icon = Icons.Default.Home,
                                 onClick = {
-                                    launchSafely(
-                                        context,
-                                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                            data = Uri.parse("package:${context.packageName}")
-                                        },
-                                        onShowToast
-                                    )
+                                    val appDetails = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                        data = Uri.parse("package:${context.packageName}")
+                                    }
+                                    if (!launchSafely(context, appDetails)) {
+                                        openTvSettingsRoot(context, onShowToast, "Ayarlar → Uygulamalar → TV PRO'yu açın")
+                                    }
                                 }
                             )
                         }
@@ -379,54 +378,69 @@ fun SettingsScreen(
     }
 }
 
-private fun launchSafely(context: Context, intent: Intent, onShowToast: (String) -> Unit): Boolean {
+private fun launchSafely(context: Context, intent: Intent): Boolean {
     return try {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (intent.resolveActivity(context.packageManager) != null) {
-            context.startActivity(intent)
-            true
-        } else {
-            false
+        val resolved = intent.resolveActivity(context.packageManager) ?: return false
+        val cls = resolved.className
+        // Android TV 10 (e.g. KM1) maps unsupported actions to TvSettings EmptyStubActivity,
+        // which opens and immediately toasts "No application can handle this action".
+        if (cls.contains("Stub", ignoreCase = true) || cls.contains("Empty", ignoreCase = true)) {
+            return false
         }
+        context.startActivity(intent)
+        true
     } catch (_: Exception) {
         false
     }
 }
 
+private fun openTvSettingsRoot(context: Context, onShowToast: (String) -> Unit, hint: String) {
+    val pm = context.packageManager
+    val candidates = listOfNotNull(
+        pm.getLeanbackLaunchIntentForPackage("com.android.tv.settings"),
+        pm.getLaunchIntentForPackage("com.android.tv.settings"),
+        Intent(Settings.ACTION_SETTINGS)
+    )
+    for (intent in candidates) {
+        if (launchSafely(context, intent)) {
+            onShowToast(hint)
+            return
+        }
+    }
+    onShowToast(hint)
+}
+
 /**
- * Android TV 10 boxes (like KM1) omit ACTION_ACCESSIBILITY_SETTINGS from com.android.tv.settings
- * and show "No application can handle this action". This probes safe fallbacks first.
+ * Android TV 10 boxes (like KM1) route ACTION_ACCESSIBILITY_SETTINGS to EmptyStubActivity.
+ * Probe real Accessibility activities first, then fall back cleanly to TV Settings root.
  */
 private fun openAccessibilitySettingsSafely(context: Context, onShowToast: (String) -> Unit) {
     val candidates = listOf(
-        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
         Intent().setComponent(ComponentName("com.android.tv.settings", "com.android.tv.settings.system.AccessibilityActivity")),
+        Intent().setComponent(ComponentName("com.android.tv.settings", "com.android.tv.settings.accessibility.AccessibilityActivity")),
+        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
         Intent().setComponent(ComponentName("com.android.tv.settings", "com.android.tv.settings.device.DevicePrefActivity"))
     )
     for (intent in candidates) {
-        if (launchSafely(context, intent, onShowToast)) return
+        if (launchSafely(context, intent)) return
     }
-    if (launchSafely(context, Intent(Settings.ACTION_SETTINGS), onShowToast)) {
-        onShowToast("Cihaz Tercihleri → Erişilebilirlik → TV PRO'yu açın")
-    } else {
-        onShowToast("TV Ayarları → Cihaz Tercihleri → Erişilebilirlik'ten açın")
-    }
+    openTvSettingsRoot(context, onShowToast, "Cihaz Tercihleri → Erişilebilirlik → TV PRO'yu açın")
 }
 
 private fun openHomeSettingsSafely(context: Context, onShowToast: (String) -> Unit) {
     val candidates = listOf(
         Intent(Settings.ACTION_HOME_SETTINGS),
-        Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),
-        Intent.createChooser(
-            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
-            "Varsayılan Ana Ekran (Launcher) Seç"
-        ),
-        Intent(Settings.ACTION_SETTINGS)
+        Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
     )
     for (intent in candidates) {
-        if (launchSafely(context, intent, onShowToast)) return
+        if (launchSafely(context, intent)) return
     }
-    onShowToast("Ayarlar açılamadı")
+    openTvSettingsRoot(
+        context,
+        onShowToast,
+        "Bu TV'de Varsayılan Ana Ekran menüsü yok; Cihaz Tercihleri → Erişilebilirlik'ten TV PRO'yu açın"
+    )
 }
 
 @Composable

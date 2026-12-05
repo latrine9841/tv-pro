@@ -1,6 +1,6 @@
 {
-  "versionCode": 18,
-  "versionName": "2.5.2",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.5.2/TV-PRO.apk",
-  "releaseNotes": "• OkHttp ConnectionPool + 64MB SimpleCache + CDN Referer düzeltmesi (ATV, A Spor, Kral Pop TV, CNN Türk hızlı 1080p HLS)\n• YouTube Premium oturum tespiti düzeltildi (tüm çerez alanları + QR OAuth algılama)\n• YouTube TV profil seçme ekranı için otomatik YouTube Kumanda Modu (OK ve yön tuşları çalışır)\n• Android TV 10 (KM1) için 'No application can handle this action' hatasını çözen güvenli Ayarlar yönlendirmesi"
+  "versionCode": 19,
+  "versionName": "2.5.3",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.5.3/TV-PRO.apk",
+  "releaseNotes": "• Android TV 10 (KM1) cihazlarda EmptyStubActivity nedeniyle çıkan 'No application can handle this action' hatası düzeltildi — doğrudan TV Ayarlarına güvenle yönlendirir"
 }
