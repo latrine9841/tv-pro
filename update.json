@@ -1,6 +1,6 @@
 {
-  "versionCode": 29,
-  "versionName": "2.5.13",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.5.13/TV-PRO.apk",
-  "releaseNotes": "• YouTube tam ekran düzeltildi: üst/alt paneller gizlenir, video 100% tam ekran açılır (Premium oturumu ve reklamsız oynatma korunur)"
+  "versionCode": 30,
+  "versionName": "2.6.0",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.6.0/TV-PRO.apk",
+  "releaseNotes": "• YouTube canlı yayınları artık açık kaynak NewPipeExtractor ile çözülüp doğrudan kendi ExoPlayer oynatıcımızda açılır (reklamsız, profil seçimsiz, tam ekran ve hızlı)"
 }

@@ -13,10 +13,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.ConnectionPool
 import okhttp3.Interceptor
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.downloader.Downloader
+import org.schabi.newpipe.extractor.downloader.Request as NpRequest
+import org.schabi.newpipe.extractor.downloader.Response as NpResponse
+import org.schabi.newpipe.extractor.localization.Localization
+import org.schabi.newpipe.extractor.stream.StreamInfo
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
@@ -103,38 +109,51 @@ object StreamResolver {
         return if (System.currentTimeMillis() < entry.expiresAtMs) entry.result else null
     }
 
-    private fun fetchYouTubeHlsViaInnerTube(videoId: String): String? {
-        return try {
-            val json = """
-                {
-                  "context": {
-                    "client": {
-                      "clientName": "IOS",
-                      "clientVersion": "19.29.1",
-                      "deviceMake": "Apple",
-                      "deviceModel": "iPhone16,2",
-                      "osName": "iPhone",
-                      "osVersion": "17.5.1.21F90",
-                      "hl": "tr",
-                      "gl": "TR"
+    @Volatile
+    private var newPipeInitialized = false
+
+    private fun ensureNewPipeInit() {
+        if (newPipeInitialized) return
+        synchronized(this) {
+            if (newPipeInitialized) return
+            val downloader = object : Downloader() {
+                override fun execute(request: NpRequest): NpResponse {
+                    val reqBuilder = Request.Builder().url(request.url())
+                    request.headers().forEach { (k, vals) ->
+                        vals.forEach { v -> reqBuilder.addHeader(k, v) }
                     }
-                  },
-                  "videoId": "$videoId"
+                    val method = request.httpMethod()
+                    val bodyBytes = request.dataToSend()
+                    when {
+                        method.equals("POST", ignoreCase = true) -> {
+                            reqBuilder.post((bodyBytes ?: ByteArray(0)).toRequestBody(null))
+                        }
+                        method.equals("HEAD", ignoreCase = true) -> reqBuilder.head()
+                        else -> reqBuilder.get()
+                    }
+                    sharedClient.newCall(reqBuilder.build()).execute().use { resp ->
+                        val respBody = resp.body?.string().orEmpty()
+                        return NpResponse(
+                            resp.code,
+                            resp.message,
+                            resp.headers.toMultimap(),
+                            respBody,
+                            resp.request.url.toString()
+                        )
+                    }
                 }
-            """.trimIndent()
-            val req = Request.Builder()
-                .url("https://www.youtube.com/youtubei/v1/player?prettyPrint=false")
-                .header("Content-Type", "application/json")
-                .header("User-Agent", "com.google.ios.youtube/19.29.1 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X)")
-                .post(json.toRequestBody("application/json".toMediaType()))
-                .build()
-            sharedClient.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return null
-                val body = resp.body?.string().orEmpty()
-                hlsRegex.find(body)?.groupValues?.get(1)
-                    ?.replace("\\u0026", "&")
-                    ?.replace("\\/", "/")
             }
+            NewPipe.init(downloader, Localization("tr", "TR"))
+            newPipeInitialized = true
+        }
+    }
+
+    private fun extractYouTubeHlsViaNewPipe(videoId: String): String? {
+        return try {
+            ensureNewPipeInit()
+            val info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$videoId")
+            info.hlsUrl?.takeIf { it.isNotBlank() }
+                ?: info.dashMpdUrl?.takeIf { it.isNotBlank() }
         } catch (_: Exception) {
             null
         }
@@ -149,7 +168,7 @@ object StreamResolver {
                 val directMatch = directVidRegex.find(url)
                 if (directMatch != null && !url.contains("/@")) {
                     val vid = directMatch.groupValues[1]
-                    val hls = fetchYouTubeHlsViaInnerTube(vid)
+                    val hls = extractYouTubeHlsViaNewPipe(vid)
                     val res = if (hls != null) ResolvedYouTube.DirectHls(hls) else ResolvedYouTube.EmbedVideo(vid)
                     youtubeCache[url] = CachedYouTubeEntry(res, System.currentTimeMillis() + CACHE_TTL_MS)
                     return@withContext res
@@ -177,7 +196,7 @@ object StreamResolver {
 
                     val canonVid = canonicalVidRegex.find(html)?.groupValues?.get(1)
                     if (canonVid != null) {
-                        val hls = fetchYouTubeHlsViaInnerTube(canonVid)
+                        val hls = extractYouTubeHlsViaNewPipe(canonVid)
                         val res = if (hls != null) ResolvedYouTube.DirectHls(hls) else ResolvedYouTube.EmbedVideo(canonVid)
                         youtubeCache[url] = CachedYouTubeEntry(res, System.currentTimeMillis() + CACHE_TTL_MS)
                         return@withContext res
@@ -197,7 +216,7 @@ object StreamResolver {
                         val directMatch = directVidRegex.find(src.url)
                         if (directMatch != null && !src.url.contains("/@")) {
                             val vid = directMatch.groupValues[1]
-                            val hls = fetchYouTubeHlsViaInnerTube(vid)
+                            val hls = extractYouTubeHlsViaNewPipe(vid)
                             val res = if (hls != null) ResolvedYouTube.DirectHls(hls) else ResolvedYouTube.EmbedVideo(vid)
                             youtubeCache[src.url] = CachedYouTubeEntry(res, System.currentTimeMillis() + CACHE_TTL_MS)
                         }
