@@ -34,13 +34,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Tune
+import com.tvhelper.app.BuildConfig
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -93,12 +98,24 @@ fun PlayerScreen(
     onCycleVideoQuality: () -> Unit,
     onCyclePictureMode: () -> Unit,
     onCycleAspectRatio: () -> Unit,
+    onPrevChannel: () -> Unit = {},
+    onNextChannel: () -> Unit = {},
+    onOpenChannelDrawer: () -> Unit = {},
+    onOpenQuickControls: () -> Unit = {},
+    onTapScreen: () -> Unit = {},
     onDismissQuickControls: () -> Unit = {},
     onOpenDashboard: () -> Unit
 ) {
     val channel = state.currentChannel
 
-    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .let { mod ->
+                if (BuildConfig.IS_MOBILE) mod.clickable { onTapScreen() } else mod
+            }
+    ) {
         // 1. Fullscreen Max-Quality Dual-Engine Video Player
         if (channel != null) {
             DualEnginePlayer(
@@ -195,6 +212,25 @@ fun PlayerScreen(
                     videoQualityLabel = state.videoQualityLabel,
                     epgInfo = epgInfo
                 )
+            }
+        }
+
+        // 4b. Mobile Touch Top Controls Bar (only shown on Mobile when info bar is visible)
+        if (BuildConfig.IS_MOBILE && state.showInfoBar && !state.showChannelDrawer && !state.showQuickControls) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .background(Color(0xB8050812))
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FocusablePillButton("Kanallar", Icons.Default.List, onClick = onOpenChannelDrawer)
+                FocusablePillButton("Önceki", Icons.Default.SkipPrevious, onClick = onPrevChannel)
+                FocusablePillButton("Sonraki", Icons.Default.SkipNext, onClick = onNextChannel)
+                FocusablePillButton("Kalite", Icons.Default.Tune, onClick = onOpenQuickControls)
+                FocusablePillButton("Ana Ekran", Icons.Default.Home, onClick = onOpenDashboard)
             }
         }
 
@@ -517,6 +553,11 @@ private fun ChannelGuideDrawer(
     onToggleFavorite: (Channel) -> Unit,
     onCycleSource: () -> Unit,
     onCycleAspectRatio: () -> Unit,
+    onPrevChannel: () -> Unit = {},
+    onNextChannel: () -> Unit = {},
+    onOpenChannelDrawer: () -> Unit = {},
+    onOpenQuickControls: () -> Unit = {},
+    onTapScreen: () -> Unit = {},
     onDismissQuickControls: () -> Unit = {},
     onOpenDashboard: () -> Unit
 ) {

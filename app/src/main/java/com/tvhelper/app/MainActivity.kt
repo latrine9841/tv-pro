@@ -95,6 +95,11 @@ class MainActivity : ComponentActivity() {
                             onCycleVideoQuality = { viewModel.cycleVideoQuality() },
                             onCyclePictureMode = { viewModel.cyclePictureMode() },
                             onCycleAspectRatio = { viewModel.cycleAspectRatio() },
+                            onPrevChannel = { viewModel.prevChannel() },
+                            onNextChannel = { viewModel.nextChannel() },
+                            onOpenChannelDrawer = { viewModel.toggleChannelDrawer(true) },
+                            onOpenQuickControls = { viewModel.toggleQuickControls(true) },
+                            onTapScreen = { viewModel.showInfoBarTemporarily() },
                             onDismissQuickControls = { viewModel.toggleQuickControls(false) },
                             onOpenDashboard = { viewModel.openDashboard() }
                         )

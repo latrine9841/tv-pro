@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.tvhelper.app.BuildConfig
 import com.tvhelper.app.model.Channel
 import com.tvhelper.app.model.ChannelEpgInfo
 import com.tvhelper.app.model.InstalledAppInfo
@@ -200,22 +201,24 @@ fun DashboardScreen(
                 }
             }
 
-            // ROW 2: UYGULAMALARIM (Projectivy / Apple TV wide tiles, 60 FPS cached icons)
-            item(key = "apps_row") {
-                Column {
-                    SectionHeader(title = "Uygulamalarım", accent = theme.accent, hint = "Sabitle / Taşı / Sil için OK basılı tut")
-                    Spacer(Modifier.height(12.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        items(state.installedApps, key = { it.packageName }) { app ->
-                            val isMoving = (state.movingTarget as? MovingTarget.AppItem)?.packageName == app.packageName
-                            LauncherAppTile(
-                                app = app,
-                                iconBitmap = state.appIcons[app.packageName],
-                                isMoving = isMoving,
-                                accent = theme.accent,
-                                onClick = { if (editMode) onLongPressApp(app) else onLaunchApp(app.packageName) },
-                                onLongClick = { onLongPressApp(app) }
-                            )
+            // ROW 2: UYGULAMALARIM (Only on TV Launcher, hidden on Mobile!)
+            if (!BuildConfig.IS_MOBILE) {
+                item(key = "apps_row") {
+                    Column {
+                        SectionHeader(title = "Uygulamalarım", accent = theme.accent, hint = "Sabitle / Taşı / Sil için OK basılı tut")
+                        Spacer(Modifier.height(12.dp))
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            items(state.installedApps, key = { it.packageName }) { app ->
+                                val isMoving = (state.movingTarget as? MovingTarget.AppItem)?.packageName == app.packageName
+                                LauncherAppTile(
+                                    app = app,
+                                    iconBitmap = state.appIcons[app.packageName],
+                                    isMoving = isMoving,
+                                    accent = theme.accent,
+                                    onClick = { if (editMode) onLongPressApp(app) else onLaunchApp(app.packageName) },
+                                    onLongClick = { onLongPressApp(app) }
+                                )
+                            }
                         }
                     }
                 }
@@ -235,6 +238,27 @@ fun DashboardScreen(
                                     isMoving = isMoving,
                                     accent = theme.accent,
                                     onClick = { if (editMode) onLongPressChannel(ch) else onSelectChannel(ch) },
+                                    onLongClick = { onLongPressChannel(ch) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // On Mobile, also show all channels row for easy touch browsing
+            if (BuildConfig.IS_MOBILE) {
+                item(key = "mobile_all_row") {
+                    Column {
+                        SectionHeader(title = "Tüm Kanallar (${state.visibleChannels.size})", accent = theme.accent)
+                        Spacer(Modifier.height(12.dp))
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            items(state.visibleChannels, key = { "mob_all_${it.id}" }) { ch ->
+                                ChannelTile(
+                                    channel = ch,
+                                    isMoving = false,
+                                    accent = theme.accent,
+                                    onClick = { onSelectChannel(ch) },
                                     onLongClick = { onLongPressChannel(ch) }
                                 )
                             }

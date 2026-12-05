@@ -15,8 +15,20 @@ android {
         applicationId = "com.tvhelper.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = (project.findProperty("TVPRO_VERSION_CODE") as String?)?.toIntOrNull() ?: 15
-        versionName = (project.findProperty("TVPRO_VERSION_NAME") as String?) ?: "2.4.2"
+        versionCode = (project.findProperty("TVPRO_VERSION_CODE") as String?)?.toIntOrNull() ?: 16
+        versionName = (project.findProperty("TVPRO_VERSION_NAME") as String?) ?: "2.5.0"
+    }
+
+    flavorDimensions += "device"
+    productFlavors {
+        create("tv") {
+            dimension = "device"
+            buildConfigField("boolean", "IS_MOBILE", "false")
+        }
+        create("mobile") {
+            dimension = "device"
+            buildConfigField("boolean", "IS_MOBILE", "true")
+        }
     }
 
     signingConfigs {

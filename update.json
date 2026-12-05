@@ -1,6 +1,6 @@
 {
-  "versionCode": 15,
-  "versionName": "2.4.2",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.4.2/TV-PRO.apk",
-  "releaseNotes": "• YouTube Hata 152-4 düzeltildi (HTTPS origin + otomatik YouTube TV oynatıcı yedeği — Premium oturumunla reklamsız 1080p)"
+  "versionCode": 16,
+  "versionName": "2.5.0",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.5.0/TV-PRO.apk",
+  "releaseNotes": "• TLC, DMAX, TV 8.5, Sözcü TV ve PowerTürk TV logoları düzeltildi\n• Android telefonlar için Launcher'sız, dokunmatik kontrollü ayrı TV-PRO-Mobil.apk eklendi"
 }
