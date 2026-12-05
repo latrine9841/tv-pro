@@ -155,7 +155,7 @@ object DefaultChannels {
             number = 12,
             name = "TLC",
             category = "Ulusal",
-            logoUrl = "$LOGO_CDN/tlc-tr.png",
+            logoUrl = "https://raw.githubusercontent.com/tv-logo/tv-logos/main/countries/united-kingdom/tlc-uk.png",
             epgId = "TLC.tr",
             sources = listOf(
                 StreamSource("https://dogus.daioncdn.net/tlc/tlc.m3u8?ce=3&app=1aca0aa1-06e3-41ff-a8e5-38d7df475469", StreamType.HLS, "Resmi HLS")
@@ -166,7 +166,7 @@ object DefaultChannels {
             number = 13,
             name = "DMAX",
             category = "Ulusal",
-            logoUrl = "$LOGO_CDN/dmax-tr.png",
+            logoUrl = "https://raw.githubusercontent.com/tv-logo/tv-logos/main/countries/united-kingdom/dmax-uk.png",
             epgId = "DMAX.tr",
             sources = listOf(
                 StreamSource("https://dogus.daioncdn.net/dmax/dmax.m3u8?ce=3&app=5a02c599-d17e-4982-9b04-090934d51af7", StreamType.HLS, "Resmi HLS")
@@ -177,7 +177,7 @@ object DefaultChannels {
             number = 14,
             name = "TV 8.5",
             category = "Ulusal",
-            logoUrl = "$LOGO_CDN/tv-8-5-tr.png",
+            logoUrl = "$LOGO_CDN/tv85-tr.png",
             epgId = "TV85.tr",
             sources = listOf(
                 StreamSource("https://tv8.daioncdn.net/tv8bucuk/tv8bucuk.m3u8?app=tv8bucuk_web&ce=3", StreamType.HLS, "Resmi HLS")
@@ -286,7 +286,7 @@ object DefaultChannels {
             number = 19,
             name = "Sözcü TV",
             category = "Haber",
-            logoUrl = "$LOGO_CDN/sozcu-tv-tr.png",
+            logoUrl = "https://i.imgur.com/BxpdvsG.png",
             epgId = "SozcuTV.tr",
             sources = listOf(
                 StreamSource("https://raw.githubusercontent.com/yaskar661-lgtm/stream/refs/heads/main/filbox/szchd.m3u8", StreamType.HLS, "1080p HLS"),
@@ -501,7 +501,7 @@ object DefaultChannels {
             number = 32,
             name = "PowerTürk TV",
             category = "Müzik",
-            logoUrl = "$LOGO_CDN/power-turk-tr.png",
+            logoUrl = "$LOGO_CDN/powerturk-tr.png",
             epgId = "PowerTurkTV.tr",
             sources = listOf(
                 StreamSource("https://live.artidijitalmedya.com/artidijital_powerturktv/powerturktv/playlist.m3u8", StreamType.HLS, "720p HLS")

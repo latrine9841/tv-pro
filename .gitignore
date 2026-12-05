@@ -7,4 +7,5 @@ local.properties
 keystore/*.jks
 *.keystore
 TV-PRO.apk
+TV-PRO-Mobil.apk
 .DS_Store

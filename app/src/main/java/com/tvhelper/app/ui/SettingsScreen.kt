@@ -213,61 +213,63 @@ fun SettingsScreen(
                     }
                 }
 
-                // Home Button Override + Accessibility Shortcut
-                item {
-                    SettingsToggleRow(
-                        title = "Kumanda Home tuşu her zaman TV PRO'yu açsın",
-                        subtitle = "Aşağıdaki 'Erişilebilirlik İznini Aç' butonundan TV PRO'yu 1 kez aktif etmen yeterli",
-                        checked = state.settings.overrideHomeButton,
-                        onCheckedChange = onToggleOverrideHome
-                    )
-                }
-
-                item {
-                    val accessibilityActive = remember(state.screen) {
-                        HomeAccessibilityService.isServiceEnabled(context)
-                    }
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        FocusablePillButton(
-                            text = if (accessibilityActive) "Home Erişilebilirlik: AKTİF ✓" else "Home Tuşu İznini Aç (KAPALI)",
-                            icon = Icons.Default.AccessibilityNew,
-                            onClick = {
-                                try {
-                                    context.startActivity(
-                                        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    )
-                                } catch (_: Exception) {
-                                }
-                            }
-                        )
-                        FocusablePillButton(
-                            text = "TV PRO İzin / Pil Ayarı",
-                            icon = Icons.Default.Home,
-                            onClick = {
-                                try {
-                                    context.startActivity(
-                                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                            data = Uri.parse("package:${context.packageName}")
-                                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                        }
-                                    )
-                                } catch (_: Exception) {
-                                }
-                            }
+                // Home Button Override + Accessibility Shortcut (TV only)
+                if (!BuildConfig.IS_MOBILE) {
+                    item {
+                        SettingsToggleRow(
+                            title = "Kumanda Home tuşu her zaman TV PRO'yu açsın",
+                            subtitle = "Aşağıdaki 'Erişilebilirlik İznini Aç' butonundan TV PRO'yu 1 kez aktif etmen yeterli",
+                            checked = state.settings.overrideHomeButton,
+                            onCheckedChange = onToggleOverrideHome
                         )
                     }
-                }
 
-                item {
-                    SettingsToggleRow(
-                        title = "TV açılınca TV PRO otomatik başlasın",
-                        subtitle = "Televizyon açıldığında uygulama otomatik olarak ekrana gelir",
-                        checked = state.settings.autoStartOnBoot,
-                        onCheckedChange = onToggleAutoBoot
-                    )
+                    item {
+                        val accessibilityActive = remember(state.screen) {
+                            HomeAccessibilityService.isServiceEnabled(context)
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            FocusablePillButton(
+                                text = if (accessibilityActive) "Home Erişilebilirlik: AKTİF ✓" else "Home Tuşu İznini Aç (KAPALI)",
+                                icon = Icons.Default.AccessibilityNew,
+                                onClick = {
+                                    try {
+                                        context.startActivity(
+                                            Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        )
+                                    } catch (_: Exception) {
+                                    }
+                                }
+                            )
+                            FocusablePillButton(
+                                text = "TV PRO İzin / Pil Ayarı",
+                                icon = Icons.Default.Home,
+                                onClick = {
+                                    try {
+                                        context.startActivity(
+                                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                                data = Uri.parse("package:${context.packageName}")
+                                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                            }
+                                        )
+                                    } catch (_: Exception) {
+                                    }
+                                }
+                            )
+                        }
+                    }
+
+                    item {
+                        SettingsToggleRow(
+                            title = "TV açılınca TV PRO otomatik başlasın",
+                            subtitle = "Televizyon açıldığında uygulama otomatik olarak ekrana gelir",
+                            checked = state.settings.autoStartOnBoot,
+                            onCheckedChange = onToggleAutoBoot
+                        )
+                    }
                 }
 
                 item {

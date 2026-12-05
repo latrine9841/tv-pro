@@ -49,7 +49,12 @@ class ChannelRepository(private val context: Context) {
                         ch.logoUrl.contains("wikimedia.org") ||
                         ch.logoUrl.endsWith("/show-tv-tr.png") ||
                         ch.logoUrl.endsWith("/trt-1-tr.png") ||
-                        ch.logoUrl.endsWith("/24-tv-tr.png")
+                        ch.logoUrl.endsWith("/24-tv-tr.png") ||
+                        ch.logoUrl.endsWith("/tlc-tr.png") ||
+                        ch.logoUrl.endsWith("/dmax-tr.png") ||
+                        ch.logoUrl.endsWith("/tv-8-5-tr.png") ||
+                        ch.logoUrl.endsWith("/sozcu-tv-tr.png") ||
+                        ch.logoUrl.endsWith("/power-turk-tr.png")
                     ) {
                         nextCh = nextCh.copy(logoUrl = fresh.logoUrl)
                         migrated = true
