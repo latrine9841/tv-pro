@@ -71,6 +71,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -360,11 +365,27 @@ private fun QuickControlsDialog(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color(0x99040710))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onDismiss
-                ),
+                .onPreviewKeyEvent { ev ->
+                    if (ev.type == KeyEventType.KeyDown &&
+                        (ev.key == Key.Back || ev.key == Key.Escape || ev.key == Key.DirectionLeft)
+                    ) {
+                        onDismiss()
+                        true
+                    } else {
+                        false
+                    }
+                }
+                .let { mod ->
+                    if (BuildConfig.IS_MOBILE) {
+                        mod.clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onDismiss
+                        )
+                    } else {
+                        mod
+                    }
+                },
             contentAlignment = if (BuildConfig.IS_MOBILE) Alignment.Center else Alignment.CenterEnd
         ) {
             val cardModifier = if (BuildConfig.IS_MOBILE) {
@@ -388,11 +409,6 @@ private fun QuickControlsDialog(
                     .clip(RoundedCornerShape(20.dp))
                     .background(TvColors.Surface)
                     .border(1.5.dp, TvColors.AccentCyan.copy(alpha = 0.7f), RoundedCornerShape(20.dp))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {}
-                    )
                     .padding(22.dp)
             }
             Column(

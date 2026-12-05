@@ -481,56 +481,8 @@ private fun OfficialYouTubeIframePlayer(
     var isLoading by remember(videoId) { mutableStateOf(true) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
-    val ytEmbedHtml = remember(videoId) {
-        """
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-          <style>
-            html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
-            #player { width: 100%; height: 100%; border: 0; }
-          </style>
-        </head>
-        <body>
-          <div id="player"></div>
-          <script src="https://www.youtube.com/iframe_api"></script>
-          <script>
-            var player;
-            function onYouTubeIframeAPIReady() {
-              player = new YT.Player('player', {
-                width: '100%',
-                height: '100%',
-                videoId: '$videoId',
-                playerVars: {
-                  autoplay: 1,
-                  playsinline: 1,
-                  controls: 1,
-                  rel: 0,
-                  modestbranding: 1,
-                  iv_load_policy: 3,
-                  origin: 'https://www.youtube.com'
-                },
-                events: {
-                  onReady: function(e) {
-                    try { e.target.playVideo(); } catch(_) {}
-                    if (window.TvProYtBridge) window.TvProYtBridge.onEmbedReady();
-                  },
-                  onStateChange: function(e) {
-                    if (e.data === 1 && window.TvProYtBridge) {
-                      window.TvProYtBridge.onEmbedReady();
-                    }
-                  },
-                  onError: function(e) {
-                    if (window.TvProYtBridge) window.TvProYtBridge.onEmbedError();
-                  }
-                }
-              });
-            }
-          </script>
-        </body>
-        </html>
-        """.trimIndent()
+    val ytWatchUrl = remember(videoId) {
+        "https://www.youtube.com/watch?v=$videoId"
     }
 
     LaunchedEffect(videoId) {
@@ -640,6 +592,40 @@ private fun OfficialYouTubeIframePlayer(
                             super.onPageFinished(view, finishedUrl)
                             isLoading = false
                             onPlaying()
+                            view?.evaluateJavascript(
+                                """
+                                (function(){
+                                  if (!document.getElementById('tvpro-fs-css')) {
+                                    var st = document.createElement('style');
+                                    st.id = 'tvpro-fs-css';
+                                    st.innerHTML = 'html,body{background:#000!important;overflow:hidden!important;margin:0!important;padding:0!important;} #masthead-container,#secondary,#below,#comments,ytd-mini-guide-renderer,tp-yt-app-drawer{display:none!important;} video.html5-main-video,.html5-video-player{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;z-index:2147483647!important;background:#000!important;} video.html5-main-video{object-fit:contain!important;} .ytp-chrome-top,.ytp-show-cards-title{display:none!important;}';
+                                    document.head.appendChild(st);
+                                  }
+                                  if (window._tvproWatchMon) clearInterval(window._tvproWatchMon);
+                                  var tries = 0;
+                                  window._tvproWatchMon = setInterval(function(){
+                                    tries++;
+                                    try {
+                                      var v = document.querySelector('video');
+                                      if (v) {
+                                        if (v.muted) v.muted = false;
+                                        if (v.paused) {
+                                          var playBtn = document.querySelector('.ytp-large-play-button, .ytp-play-button');
+                                          if (playBtn) playBtn.click();
+                                          else v.play().catch(function(){});
+                                        }
+                                        if (!v.paused && v.videoWidth > 0) {
+                                          if (window.TvProYtBridge) window.TvProYtBridge.onEmbedReady();
+                                          clearInterval(window._tvproWatchMon);
+                                        }
+                                      }
+                                      if (tries > 25) clearInterval(window._tvproWatchMon);
+                                    } catch(_) {}
+                                  }, 400);
+                                })();
+                                """.trimIndent(),
+                                null
+                            )
                         }
 
                         override fun onReceivedError(
@@ -653,13 +639,13 @@ private fun OfficialYouTubeIframePlayer(
                         }
                     }
                     tag = videoId
-                    loadDataWithBaseURL("https://www.youtube.com", ytEmbedHtml, "text/html", "utf-8", null)
+                    loadUrl(ytWatchUrl)
                 }
             },
             update = { webView ->
                 if (webView.tag != videoId) {
                     webView.tag = videoId
-                    webView.loadDataWithBaseURL("https://www.youtube.com", ytEmbedHtml, "text/html", "utf-8", null)
+                    webView.loadUrl(ytWatchUrl)
                 }
             },
             modifier = Modifier.fillMaxSize()
