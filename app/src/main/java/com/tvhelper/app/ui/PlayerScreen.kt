@@ -122,9 +122,6 @@ fun PlayerScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .let { mod ->
-                if (BuildConfig.IS_MOBILE) mod.clickable { onTapScreen() } else mod
-            }
     ) {
         // 1. Fullscreen Max-Quality Dual-Engine Video Player
         if (channel != null) {
@@ -144,6 +141,19 @@ fun PlayerScreen(
                 onYoutubeInteractiveNeeded = onYoutubeInteractiveNeeded,
                 onYoutubeProfileSelected = onYoutubeProfileSelected,
                 modifier = Modifier.fillMaxSize()
+            )
+        }
+
+        // 1a. Mobile Touch Overlay above AndroidView (PlayerView/WebView) so tapping anywhere toggles controls
+        if (BuildConfig.IS_MOBILE && !state.youtubeInteractiveMode) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onTapScreen
+                    )
             )
         }
 
