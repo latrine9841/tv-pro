@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "2.2.2",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.2.2/TV-PRO.apk",
-  "releaseNotes": "• REQUEST_DELETE_PACKAGES izni eklendi: TV'den uygulama kaldırma/silme artık çalışır\n• Basılı tutma menüsü sadece taze OK basışında tetiklenir (asla otomatik sabitleme yapmaz)\n• Launcher üst barına 'Düzenle' modu butonu eklendi\n• Erişilebilirlik Servisinden Google TV'nin kapattığı tuş-dinleme bayrağı kaldırıldı"
+  "versionCode": 7,
+  "versionName": "2.3.0",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.3.0/TV-PRO.apk",
+  "releaseNotes": "• R8 tam derleme optimizasyonu (3-4x daha hızlı Compose & daha küçük APK)\n• 128px GPU-dostu logo önbelleği + 3 hafif şeritli akıcı Launcher\n• CNBC-e (1080p), çalışan Kanal 7, TGRT Haber, TRT Müzik, Kral Pop TV, PowerTürk TV eklendi; bozuk 4 kanal temizlendi"
 }

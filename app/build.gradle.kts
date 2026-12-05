@@ -15,8 +15,8 @@ android {
         applicationId = "com.tvhelper.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = (project.findProperty("TVPRO_VERSION_CODE") as String?)?.toIntOrNull() ?: 6
-        versionName = (project.findProperty("TVPRO_VERSION_NAME") as String?) ?: "2.2.2"
+        versionCode = (project.findProperty("TVPRO_VERSION_CODE") as String?)?.toIntOrNull() ?: 7
+        versionName = (project.findProperty("TVPRO_VERSION_NAME") as String?) ?: "2.3.0"
     }
 
     signingConfigs {
@@ -33,7 +33,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
