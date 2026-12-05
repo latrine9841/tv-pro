@@ -245,7 +245,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.getBooleanExtra(EXTRA_OPEN_DASHBOARD, false)) {
+        if (intent.getBooleanExtra(EXTRA_OPEN_DASHBOARD, false) ||
+            intent.hasCategory(Intent.CATEGORY_HOME)
+        ) {
             viewModel.openDashboard()
         }
     }
