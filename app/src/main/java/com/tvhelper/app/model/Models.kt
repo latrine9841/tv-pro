@@ -69,6 +69,7 @@ data class AppSettings(
     val autoCheckUpdates: Boolean = true,
     val lastCloudSyncMs: Long = 0L,
     val youtubeSignedInFlag: Boolean = false,
+    val youtubeProfileIndex: Int = -1,
     val streamMigrationVersion: Int = 0
 ) {
     fun effectiveUpdateUrl(): String {

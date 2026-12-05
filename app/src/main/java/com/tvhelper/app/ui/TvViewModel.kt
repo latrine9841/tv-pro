@@ -548,9 +548,23 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setYouTubeSignedIn(signedIn: Boolean) {
-        val next = _uiState.value.settings.copy(youtubeSignedInFlag = signedIn)
+        val next = _uiState.value.settings.copy(
+            youtubeSignedInFlag = signedIn,
+            youtubeProfileIndex = if (signedIn) _uiState.value.settings.youtubeProfileIndex else -1
+        )
         channelRepo.saveSettings(next)
         _uiState.update { it.copy(settings = next) }
+    }
+
+    fun saveYoutubeProfileIndex(index: Int) {
+        val safeIdx = index.coerceAtLeast(0)
+        val next = _uiState.value.settings.copy(
+            youtubeSignedInFlag = true,
+            youtubeProfileIndex = safeIdx
+        )
+        channelRepo.saveSettings(next)
+        _uiState.update { it.copy(settings = next, youtubeInteractiveMode = false) }
+        showToast("YouTube profili kaydedildi — bir daha sorulmayacak")
     }
 
     private var healedChannelIds = mutableSetOf<String>()

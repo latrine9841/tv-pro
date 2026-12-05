@@ -3,11 +3,7 @@ package com.tvhelper.app.player
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
-import androidx.media3.datasource.cache.CacheDataSource
-import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
-import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import com.tvhelper.app.data.DefaultChannels
 import com.tvhelper.app.data.M3uParser
@@ -19,7 +15,6 @@ import okhttp3.ConnectionPool
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
@@ -82,28 +77,10 @@ object StreamResolver {
         .followRedirects(true)
         .build()
 
-    @Volatile
-    private var mediaCache: SimpleCache? = null
-
     @OptIn(UnstableApi::class)
-    fun getMediaCache(context: Context): SimpleCache {
-        mediaCache?.let { return it }
-        synchronized(this) {
-            mediaCache?.let { return it }
-            val cacheDir = File(context.applicationContext.cacheDir, "media_cache")
-            val evictor = LeastRecentlyUsedCacheEvictor(64L * 1024L * 1024L)
-            val dbProvider = StandaloneDatabaseProvider(context.applicationContext)
-            return SimpleCache(cacheDir, evictor, dbProvider).also { mediaCache = it }
-        }
-    }
-
-    @OptIn(UnstableApi::class)
-    fun createCacheDataSourceFactory(context: Context): DataSource.Factory {
-        val upstream = OkHttpDataSource.Factory(sharedClient)
-        return CacheDataSource.Factory()
-            .setCache(getMediaCache(context))
-            .setUpstreamDataSourceFactory(upstream)
-            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+    fun createLiveDataSourceFactory(context: Context): DataSource.Factory {
+        // Direct OkHttpDataSource with shared ConnectionPool + Referer headers (NO SimpleCache so live .m3u8 never loops!)
+        return OkHttpDataSource.Factory(sharedClient)
     }
 
     private val hlsRegex = Regex(""""hlsManifestUrl":"(https:[^"]+\.m3u8[^"]*)"""")
