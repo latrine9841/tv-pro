@@ -1,6 +1,6 @@
 {
-  "versionCode": 21,
-  "versionName": "2.5.5",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.5.5/TV-PRO.apk",
-  "releaseNotes": "• ACİL DÜZELTME: Canlı yayınlarda döngüye (loop) yol açan SimpleCache kaldırıldı; doğrudan OkHttp bağlantı havuzuyla canlı akış kesintisiz oynar\n• YouTube profil seçimi kalıcı olarak hatırlanır: 1 kez seçtiğinde kanal değiştirsen de çıkıp girsen de TV PRO profili otomatik seçer"
+  "versionCode": 22,
+  "versionName": "2.5.6",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.5.6/TV-PRO.apk",
+  "releaseNotes": "• YouTube profil seçme ekranı tamamen kaldırıldı: yayınlar önce InnerTube HLS ile doğrudan ExoPlayer'da açılır, gerekirse profil ekranı çıkarmayan standart embed oynatıcıya geçer\n• ATV ve canlı HLS kanallarında donma düzeltildi: dengeli tampon (1.2sn/2.5sn), 8sn takılma koruyucusu (otomatik yedek geçişi) ve yedek kaynak ön-ısıtma eklendi"
 }

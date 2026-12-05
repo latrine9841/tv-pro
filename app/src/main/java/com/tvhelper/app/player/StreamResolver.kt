@@ -13,8 +13,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.ConnectionPool
 import okhttp3.Interceptor
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
@@ -101,6 +103,43 @@ object StreamResolver {
         return if (System.currentTimeMillis() < entry.expiresAtMs) entry.result else null
     }
 
+    private fun fetchYouTubeHlsViaInnerTube(videoId: String): String? {
+        return try {
+            val json = """
+                {
+                  "context": {
+                    "client": {
+                      "clientName": "IOS",
+                      "clientVersion": "19.29.1",
+                      "deviceMake": "Apple",
+                      "deviceModel": "iPhone16,2",
+                      "osName": "iPhone",
+                      "osVersion": "17.5.1.21F90",
+                      "hl": "tr",
+                      "gl": "TR"
+                    }
+                  },
+                  "videoId": "$videoId"
+                }
+            """.trimIndent()
+            val req = Request.Builder()
+                .url("https://www.youtube.com/youtubei/v1/player?prettyPrint=false")
+                .header("Content-Type", "application/json")
+                .header("User-Agent", "com.google.ios.youtube/19.29.1 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X)")
+                .post(json.toRequestBody("application/json".toMediaType()))
+                .build()
+            sharedClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return null
+                val body = resp.body?.string().orEmpty()
+                hlsRegex.find(body)?.groupValues?.get(1)
+                    ?.replace("\\u0026", "&")
+                    ?.replace("\\/", "/")
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     suspend fun resolveYouTubeLive(url: String, forceRefresh: Boolean = false): ResolvedYouTube =
         withContext(Dispatchers.IO) {
             if (!forceRefresh) {
@@ -109,7 +148,9 @@ object StreamResolver {
             try {
                 val directMatch = directVidRegex.find(url)
                 if (directMatch != null && !url.contains("/@")) {
-                    val res = ResolvedYouTube.EmbedVideo(directMatch.groupValues[1])
+                    val vid = directMatch.groupValues[1]
+                    val hls = fetchYouTubeHlsViaInnerTube(vid)
+                    val res = if (hls != null) ResolvedYouTube.DirectHls(hls) else ResolvedYouTube.EmbedVideo(vid)
                     youtubeCache[url] = CachedYouTubeEntry(res, System.currentTimeMillis() + CACHE_TTL_MS)
                     return@withContext res
                 }
@@ -136,7 +177,8 @@ object StreamResolver {
 
                     val canonVid = canonicalVidRegex.find(html)?.groupValues?.get(1)
                     if (canonVid != null) {
-                        val res = ResolvedYouTube.EmbedVideo(canonVid)
+                        val hls = fetchYouTubeHlsViaInnerTube(canonVid)
+                        val res = if (hls != null) ResolvedYouTube.DirectHls(hls) else ResolvedYouTube.EmbedVideo(canonVid)
                         youtubeCache[url] = CachedYouTubeEntry(res, System.currentTimeMillis() + CACHE_TTL_MS)
                         return@withContext res
                     }
@@ -147,18 +189,18 @@ object StreamResolver {
             }
         }
 
-    /**
-     * Pre-warms DNS/TLS socket + HLS manifest for fast switching back and forth.
-     */
-    suspend fun prewarmChannel(channel: Channel?, sourceIndex: Int = 0) = withContext(Dispatchers.IO) {
-        val src = channel?.sources?.getOrNull(sourceIndex)
-            ?: channel?.sources?.firstOrNull()
-            ?: return@withContext
+    private fun prewarmSingleSource(src: com.tvhelper.app.model.StreamSource) {
         try {
             when (src.type) {
                 StreamType.YOUTUBE_LIVE -> {
                     if (getCachedYouTube(src.url) == null) {
-                        resolveYouTubeLive(src.url)
+                        val directMatch = directVidRegex.find(src.url)
+                        if (directMatch != null && !src.url.contains("/@")) {
+                            val vid = directMatch.groupValues[1]
+                            val hls = fetchYouTubeHlsViaInnerTube(vid)
+                            val res = if (hls != null) ResolvedYouTube.DirectHls(hls) else ResolvedYouTube.EmbedVideo(vid)
+                            youtubeCache[src.url] = CachedYouTubeEntry(res, System.currentTimeMillis() + CACHE_TTL_MS)
+                        }
                     }
                 }
                 StreamType.HLS -> {
@@ -177,6 +219,19 @@ object StreamResolver {
                 }
             }
         } catch (_: Exception) {
+        }
+    }
+
+    /**
+     * Pre-warms DNS/TLS socket + HLS manifest for both active and backup sources.
+     */
+    suspend fun prewarmChannel(channel: Channel?, sourceIndex: Int = 0) = withContext(Dispatchers.IO) {
+        val sources = channel?.sources ?: return@withContext
+        val primary = sources.getOrNull(sourceIndex) ?: sources.firstOrNull() ?: return@withContext
+        prewarmSingleSource(primary)
+        val backup = sources.getOrNull(sourceIndex + 1)
+        if (backup != null) {
+            prewarmSingleSource(backup)
         }
     }
 

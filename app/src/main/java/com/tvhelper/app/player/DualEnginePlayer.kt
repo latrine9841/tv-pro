@@ -50,8 +50,9 @@ import androidx.media3.effect.Contrast
 import androidx.media3.effect.HslAdjustment
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.tvhelper.app.model.StreamSource
@@ -255,19 +256,30 @@ private fun HlsExoPlayerView(
 
     val exoPlayer = remember(context, trackSelector) {
         val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(4_000, 16_000, 300, 700)
+            .setBufferDurationsMs(6_000, 24_000, 1_200, 2_500)
             .build()
 
         val liveDataSourceFactory = StreamResolver.createLiveDataSourceFactory(context)
+        val hlsMediaSourceFactory = HlsMediaSource.Factory(liveDataSourceFactory)
+            .setAllowChunklessPreparation(true)
+            .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(4))
 
         ExoPlayer.Builder(context)
             .setTrackSelector(trackSelector)
             .setLoadControl(loadControl)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(liveDataSourceFactory))
+            .setMediaSourceFactory(hlsMediaSourceFactory)
             .build()
             .apply {
                 playWhenReady = true
             }
+    }
+
+    // Watchdog: if HLS stalls in buffering for >8s continuously, trigger backup failover
+    LaunchedEffect(isBuffering, url) {
+        if (isBuffering) {
+            delay(8_000)
+            onError("Yayın yanıt vermiyor")
+        }
     }
 
     // Apply quality preference dynamically
@@ -468,16 +480,17 @@ private fun OfficialYouTubeIframePlayer(
 ) {
     var isLoading by remember(videoId) { mutableStateOf(true) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
-    var autoPickAttempts by remember(videoId) { mutableStateOf(0) }
     val lifecycleOwner = LocalLifecycleOwner.current
-    val ytTvUrl = remember(videoId) { "https://www.youtube.com/tv#/watch?v=$videoId" }
+    val ytEmbedUrl = remember(videoId) {
+        "https://www.youtube.com/embed/$videoId?autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1"
+    }
 
     LaunchedEffect(videoId) {
         isLoading = true
-        autoPickAttempts = 0
+        onYoutubeInteractiveNeeded(false)
         onVideoResolutionChanged("YouTube HD")
         onBuffering()
-        delay(2000)
+        delay(1800)
         isLoading = false
         onPlaying()
     }
@@ -554,49 +567,13 @@ private fun OfficialYouTubeIframePlayer(
                         loadWithOverviewMode = true
                         useWideViewPort = true
                         userAgentString =
-                            "Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) 85.0.4183.93/6.5 TV Safari/537.36"
+                            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
                     }
                     addJavascriptInterface(
                         object {
                             @JavascriptInterface
-                            fun onInteractiveState(needed: Boolean) {
-                                post {
-                                    if (needed && rememberedProfileIndex >= 0 && autoPickAttempts < 3) {
-                                        // Automatically pick the user's remembered profile via real KeyEvents + DOM click
-                                        autoPickAttempts++
-                                        isFocusable = true
-                                        requestFocus()
-                                        postDelayed({
-                                            repeat(rememberedProfileIndex.coerceAtMost(6)) {
-                                                dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT))
-                                                dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_RIGHT))
-                                            }
-                                            dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER))
-                                            dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER))
-                                            evaluateJavascript(
-                                                """
-                                                (function(){
-                                                  var c = window._tvproProfileCards ? window._tvproProfileCards() : [];
-                                                  if (c.length > 0) {
-                                                    var t = c[Math.min($rememberedProfileIndex, c.length - 1)];
-                                                    if (t) { t.focus(); t.click(); }
-                                                  }
-                                                })();
-                                                """.trimIndent(),
-                                                null
-                                            )
-                                            isFocusable = false
-                                            clearFocus()
-                                        }, 250L)
-                                    } else {
-                                        onYoutubeInteractiveNeeded(needed)
-                                    }
-                                }
-                            }
-
-                            @JavascriptInterface
-                            fun onProfileChosen(idx: Int) {
-                                post { onYoutubeProfileSelected(idx) }
+                            fun onEmbedError() {
+                                post { onError("YouTube embed oynatılamadı") }
                             }
                         },
                         "TvProYtBridge"
@@ -607,79 +584,30 @@ private fun OfficialYouTubeIframePlayer(
                             super.onPageFinished(view, finishedUrl)
                             isLoading = false
                             onPlaying()
-                            // Monitor profile picker AND track which profile index the user picks once
                             view?.evaluateJavascript(
                                 """
                                 (function(){
-                                  window._tvproProfileCards = function() {
-                                    var sels = [
-                                      'ytlr-who-is-watching ytlr-account-item-renderer',
-                                      'ytlr-who-is-watching ytlr-tile-renderer',
-                                      'ytlr-select-account-renderer ytlr-account-item-renderer',
-                                      'ytlr-who-is-watching [role="button"]',
-                                      'ytlr-account-item-renderer'
-                                    ];
-                                    for (var i = 0; i < sels.length; i++) {
-                                      var els = document.querySelectorAll(sels[i]);
-                                      if (els && els.length > 0) return Array.from(els);
-                                    }
-                                    return [];
-                                  };
-                                  window._tvproSelectedOffset = 0;
-                                  if (!window._tvproKeyBound) {
-                                    window._tvproKeyBound = true;
-                                    document.addEventListener('keydown', function(ev) {
-                                      try {
-                                        var cards = window._tvproProfileCards();
-                                        if (!window._tvproPickerVisible && cards.length === 0) return;
-                                        if (ev.keyCode === 39 || ev.key === 'ArrowRight') window._tvproSelectedOffset++;
-                                        else if ((ev.keyCode === 37 || ev.key === 'ArrowLeft') && window._tvproSelectedOffset > 0) window._tvproSelectedOffset--;
-                                        else if (ev.keyCode === 13 || ev.key === 'Enter') {
-                                          var idx = window._tvproSelectedOffset;
-                                          for (var i = 0; i < cards.length; i++) {
-                                            if (cards[i] === document.activeElement || cards[i].contains(document.activeElement)) {
-                                              idx = i;
-                                              break;
-                                            }
-                                          }
-                                          if (window.TvProYtBridge) window.TvProYtBridge.onProfileChosen(idx);
-                                        }
-                                      } catch(_) {}
-                                    }, true);
-                                    document.addEventListener('click', function(ev) {
-                                      try {
-                                        if (!window._tvproPickerVisible) return;
-                                        var cards = window._tvproProfileCards();
-                                        var idx = window._tvproSelectedOffset;
-                                        for (var i = 0; i < cards.length; i++) {
-                                          if (cards[i] === ev.target || cards[i].contains(ev.target)) {
-                                            idx = i;
-                                            break;
-                                          }
-                                        }
-                                        if (window.TvProYtBridge) window.TvProYtBridge.onProfileChosen(idx);
-                                      } catch(_) {}
-                                    }, true);
-                                  }
-                                  if (window._tvproMon) clearInterval(window._tvproMon);
-                                  var lastState = null;
-                                  window._tvproMon = setInterval(function(){
+                                  if (window._tvproEmbedMon) clearInterval(window._tvproEmbedMon);
+                                  var checks = 0;
+                                  window._tvproEmbedMon = setInterval(function(){
+                                    checks++;
                                     try {
-                                      var v = document.querySelector('video');
-                                      var playing = v && v.readyState >= 2 && !v.paused && v.videoWidth > 0;
-                                      var h = (location.hash || '').toLowerCase();
-                                      var cards = window._tvproProfileCards();
-                                      var hasPicker = cards.length > 0 ||
-                                        h.indexOf('who_is_watching') !== -1 ||
-                                        h.indexOf('select_account') !== -1 ||
-                                        !!document.querySelector('ytlr-who-is-watching, ytlr-select-account-renderer, [idomkey="who_is_watching"]') ||
-                                        (document.body && /Kim izliyor|Who.?s watching|Hesap se|Profil se/i.test(document.body.innerText || ''));
-                                      window._tvproPickerVisible = !!hasPicker && !playing;
-                                      var need = window._tvproPickerVisible;
-                                      if (need !== lastState && window.TvProYtBridge) {
-                                        lastState = need;
-                                        window.TvProYtBridge.onInteractiveState(need);
+                                      var err = document.querySelector('.ytp-error, .ytp-error-content-wrap-reason');
+                                      if (err && (err.innerText || '').trim().length > 0) {
+                                        clearInterval(window._tvproEmbedMon);
+                                        if (window.TvProYtBridge) window.TvProYtBridge.onEmbedError();
+                                        return;
                                       }
+                                      var v = document.querySelector('video');
+                                      if (v && v.paused) {
+                                        var playBtn = document.querySelector('.ytp-large-play-button, .ytp-play-button');
+                                        if (playBtn) playBtn.click();
+                                        else v.play().catch(function(){});
+                                      }
+                                      if (v && !v.paused && v.videoWidth > 0) {
+                                        clearInterval(window._tvproEmbedMon);
+                                      }
+                                      if (checks > 20) clearInterval(window._tvproEmbedMon);
                                     } catch(_) {}
                                   }, 500);
                                 })();
@@ -699,20 +627,20 @@ private fun OfficialYouTubeIframePlayer(
                         }
                     }
                     tag = videoId
-                    loadUrl(ytTvUrl)
+                    loadUrl(ytEmbedUrl)
                 }
             },
             update = { webView ->
                 if (webView.tag != videoId) {
                     webView.tag = videoId
-                    webView.loadUrl(ytTvUrl)
+                    webView.loadUrl(ytEmbedUrl)
                 }
             },
             modifier = Modifier.fillMaxSize()
         )
 
         if (isLoading) {
-            LoadingIndicatorOverlay("YouTube TV 1080p açılıyor...")
+            LoadingIndicatorOverlay("YouTube HD açılıyor...")
         }
     }
 }
