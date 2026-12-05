@@ -1,6 +1,6 @@
 {
-  "versionCode": 2,
-  "versionName": "2.0.0",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.0.0/TV-PRO.apk",
-  "releaseNotes": "• Yeni Projectivy / Apple TV tarzı 60 FPS Launcher\n• Gerçek PNG kanal logoları + renkli rozetler\n• Üstteki IP yazısı kaldırıldı, 5 tema eklendi\n• Home tuşu yönlendirmesi (Erişilebilirlik)\n• OK basılı tutma menüsü, canlı taşıma ve TV'den uygulama silme"
+  "versionCode": 3,
+  "versionName": "2.1.0",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.1.0/TV-PRO.apk",
+  "releaseNotes": "• ATV, Kanal D, Show TV, Star TV, NOW, TV8, NTV, A Haber, A Spor vb. tamamı YouTube'suz doğrudan 1080p/720p HLS (.m3u8)\n• Çalışan YouTube canlı yedek çözücü + iptv-org otomatik kaynak onarma (auto-heal)\n• Maksimum kalite (1080p/1440p/4K) zorlama + canlı çözünürlük rozeti + Ekran Oranı\n• Kanal rehberi (OK/Sol) artık açık kanalı tam ortada odaklı açar"
 }

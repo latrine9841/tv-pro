@@ -78,11 +78,14 @@ class MainActivity : ComponentActivity() {
                             state = state,
                             epgInfo = viewModel.getEpgFor(state.currentChannel),
                             onAutoFailover = { viewModel.onAutoFailover(it) },
+                            onAllSourcesFailed = { viewModel.onAllSourcesFailed(it) },
                             onStatusChanged = { st, msg -> viewModel.onPlayerStatusChanged(st, msg) },
+                            onVideoResolutionChanged = { viewModel.onVideoResolutionChanged(it) },
                             onSelectChannel = { viewModel.playChannel(it) },
                             onSelectCategory = { viewModel.selectCategory(it) },
                             onToggleFavorite = { viewModel.toggleFavorite(it) },
                             onCycleSource = { viewModel.cycleSourceManually() },
+                            onCycleAspectRatio = { viewModel.cycleAspectRatio() },
                             onOpenDashboard = { viewModel.openDashboard() }
                         )
 

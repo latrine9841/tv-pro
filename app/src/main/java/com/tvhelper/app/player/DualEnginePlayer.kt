@@ -35,10 +35,12 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.tvhelper.app.model.StreamSource
@@ -51,12 +53,23 @@ enum class PlayerStatus {
     ERROR
 }
 
+enum class AspectRatioMode(val label: String, val resizeMode: Int) {
+    FIT("Sığdır", AspectRatioFrameLayout.RESIZE_MODE_FIT),
+    ZOOM("Doldur", AspectRatioFrameLayout.RESIZE_MODE_ZOOM),
+    FILL("Uzat", AspectRatioFrameLayout.RESIZE_MODE_FILL);
+
+    fun next(): AspectRatioMode = entries[(ordinal + 1) % entries.size]
+}
+
 @Composable
 fun DualEnginePlayer(
     sources: List<StreamSource>,
     activeSourceIndex: Int,
+    aspectRatioMode: AspectRatioMode,
     onAutoFailover: (nextIndex: Int) -> Unit,
+    onAllSourcesFailed: (String) -> Unit,
     onStatusChanged: (PlayerStatus, String?) -> Unit,
+    onVideoResolutionChanged: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val source = sources.getOrNull(activeSourceIndex)
@@ -83,26 +96,79 @@ fun DualEnginePlayer(
             onStatusChanged(PlayerStatus.LOADING, "Yedek kaynağa geçiliyor...")
             onAutoFailover(nextIdx)
         } else {
-            onStatusChanged(PlayerStatus.ERROR, reason)
+            onAllSourcesFailed(reason)
         }
     }
 
     when (source.type) {
         StreamType.HLS -> HlsExoPlayerView(
             url = source.url,
+            aspectRatioMode = aspectRatioMode,
             onPlaying = { onStatusChanged(PlayerStatus.PLAYING, null) },
             onBuffering = { onStatusChanged(PlayerStatus.LOADING, null) },
+            onVideoResolutionChanged = onVideoResolutionChanged,
             onError = handleError,
             modifier = modifier
         )
 
-        StreamType.YOUTUBE_LIVE -> YouTubeLiveWebView(
+        StreamType.YOUTUBE_LIVE -> SmartYouTubeLivePlayer(
             url = source.url,
+            aspectRatioMode = aspectRatioMode,
             onPlaying = { onStatusChanged(PlayerStatus.PLAYING, null) },
             onBuffering = { onStatusChanged(PlayerStatus.LOADING, null) },
+            onVideoResolutionChanged = onVideoResolutionChanged,
             onError = handleError,
             modifier = modifier
         )
+    }
+}
+
+/**
+ * Resolves official YouTube Live URLs into direct native HLS manifests for ExoPlayer
+ * so YouTube backup sources play smoothly in 1080p without "Video kullanılamıyor" errors.
+ */
+@Composable
+private fun SmartYouTubeLivePlayer(
+    url: String,
+    aspectRatioMode: AspectRatioMode,
+    onPlaying: () -> Unit,
+    onBuffering: () -> Unit,
+    onVideoResolutionChanged: (String) -> Unit,
+    onError: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var resolved by remember(url) { mutableStateOf<ResolvedYouTube?>(null) }
+
+    LaunchedEffect(url) {
+        resolved = null
+        onBuffering()
+        val result = StreamResolver.resolveYouTubeLive(url)
+        if (result is ResolvedYouTube.Unavailable) {
+            onError("YouTube canlı yayını şu an aktif değil")
+        } else {
+            resolved = result
+        }
+    }
+
+    when (val r = resolved) {
+        null -> LoadingIndicatorOverlay("YouTube canlı akışı çözülüyor...")
+        is ResolvedYouTube.DirectHls -> HlsExoPlayerView(
+            url = r.hlsUrl,
+            aspectRatioMode = aspectRatioMode,
+            onPlaying = onPlaying,
+            onBuffering = onBuffering,
+            onVideoResolutionChanged = onVideoResolutionChanged,
+            onError = onError,
+            modifier = modifier
+        )
+        is ResolvedYouTube.WatchPage -> YouTubeLiveWebView(
+            url = r.url,
+            onPlaying = onPlaying,
+            onBuffering = onBuffering,
+            onError = onError,
+            modifier = modifier
+        )
+        ResolvedYouTube.Unavailable -> Unit
     }
 }
 
@@ -110,8 +176,10 @@ fun DualEnginePlayer(
 @Composable
 private fun HlsExoPlayerView(
     url: String,
+    aspectRatioMode: AspectRatioMode,
     onPlaying: () -> Unit,
     onBuffering: () -> Unit,
+    onVideoResolutionChanged: (String) -> Unit,
     onError: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -119,13 +187,23 @@ private fun HlsExoPlayerView(
     var isBuffering by remember(url) { mutableStateOf(true) }
 
     val exoPlayer = remember(context) {
+        // Force highest available resolution & bitrate (1080p / 1440p / 4K) immediately
+        val trackSelector = DefaultTrackSelector(context).apply {
+            setParameters(
+                buildUponParameters()
+                    .setMaxVideoSize(3840, 2160)
+                    .setForceHighestSupportedBitrate(true)
+            )
+        }
+
         val dataSourceFactory = DefaultHttpDataSource.Factory()
-            .setUserAgent("Mozilla/5.0 (Linux; Android 13; TV) AppleWebKit/537.36 TVPRO/1.0")
+            .setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36")
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(10_000)
             .setReadTimeoutMs(12_000)
 
         ExoPlayer.Builder(context)
+            .setTrackSelector(trackSelector)
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
             .build()
             .apply {
@@ -134,6 +212,7 @@ private fun HlsExoPlayerView(
     }
 
     DisposableEffect(exoPlayer, url) {
+        onVideoResolutionChanged("")
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 when (playbackState) {
@@ -149,6 +228,19 @@ private fun HlsExoPlayerView(
                         onError("Yayın sonlandı")
                     }
                     else -> Unit
+                }
+            }
+
+            override fun onVideoSizeChanged(videoSize: VideoSize) {
+                if (videoSize.height > 0) {
+                    val label = when {
+                        videoSize.height >= 2160 -> "4K UHD"
+                        videoSize.height >= 1440 -> "1440p QHD"
+                        videoSize.height >= 1000 -> "1080p FHD"
+                        videoSize.height >= 700 -> "720p HD"
+                        else -> "${videoSize.height}p"
+                    }
+                    onVideoResolutionChanged(label)
                 }
             }
 
@@ -179,7 +271,7 @@ private fun HlsExoPlayerView(
                 PlayerView(ctx).apply {
                     player = exoPlayer
                     useController = false
-                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    resizeMode = aspectRatioMode.resizeMode
                     setBackgroundColor(Color.BLACK)
                     isFocusable = false
                     isFocusableInTouchMode = false
@@ -192,6 +284,9 @@ private fun HlsExoPlayerView(
             update = { view ->
                 if (view.player !== exoPlayer) {
                     view.player = exoPlayer
+                }
+                if (view.resizeMode != aspectRatioMode.resizeMode) {
+                    view.resizeMode = aspectRatioMode.resizeMode
                 }
             },
             modifier = Modifier.fillMaxSize()
@@ -217,7 +312,7 @@ private fun YouTubeLiveWebView(
     LaunchedEffect(url) {
         isLoading = true
         onBuffering()
-        delay(3500)
+        delay(3000)
         isLoading = false
         onPlaying()
     }
@@ -241,28 +336,25 @@ private fun YouTubeLiveWebView(
                         loadWithOverviewMode = true
                         useWideViewPort = true
                         userAgentString =
-                            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+                            "Mozilla/5.0 (Linux; Android 13; TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36"
                     }
                     webChromeClient = WebChromeClient()
                     webViewClient = object : WebViewClient() {
                         override fun onPageFinished(view: WebView?, finishedUrl: String?) {
                             super.onPageFinished(view, finishedUrl)
-                            // Make YouTube player fill the entire TV viewport cleanly
                             view?.evaluateJavascript(
                                 """
                                 (function() {
                                   var css = 'html,body{margin:0!important;padding:0!important;overflow:hidden!important;background:#000!important;} ' +
-                                    '#masthead-container,ytd-masthead,#secondary,#below,#comments,#related,.ytp-chrome-top,.ytp-watermark{display:none!important;} ' +
-                                    '#movie_player,.html5-video-player,video{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;max-width:100vw!important;max-height:100vh!important;z-index:99999!important;object-fit:contain!important;}';
+                                    'header,.mobile-topbar-header,ytm-mobile-topbar-renderer,.related-chips-slot-wrapper{display:none!important;} ' +
+                                    '#movie_player,.html5-video-player,video{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;z-index:99999!important;object-fit:contain!important;}';
                                   var style = document.createElement('style');
                                   style.innerHTML = css;
                                   document.head.appendChild(style);
                                   setTimeout(function(){
                                     var v = document.querySelector('video');
                                     if (v) { v.muted = false; v.play().catch(function(){}); }
-                                    var btn = document.querySelector('.ytp-large-play-button');
-                                    if (btn) btn.click();
-                                  }, 900);
+                                  }, 800);
                                 })();
                                 """.trimIndent(),
                                 null

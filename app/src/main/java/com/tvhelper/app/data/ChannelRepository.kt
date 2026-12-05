@@ -39,13 +39,29 @@ class ChannelRepository(private val context: Context) {
             val list = json.decodeFromString<List<Channel>>(text)
             if (list.isEmpty()) return DefaultChannels.list
 
-            // Auto-migrate broken Wikimedia logo URLs from v1.0 to fast GitHub PNG logos
+            // Auto-migrate broken logos AND outdated v1/v2 stream URLs to verified 1080p HLS streams
             var migrated = false
             val updated = list.map { ch ->
-                val betterLogo = DefaultChannels.logosById[ch.id]
-                if (betterLogo != null && (ch.logoUrl.isBlank() || ch.logoUrl.contains("wikimedia.org"))) {
-                    migrated = true
-                    ch.copy(logoUrl = betterLogo)
+                val fresh = DefaultChannels.byId[ch.id]
+                if (fresh != null) {
+                    var nextCh = ch
+                    if (ch.logoUrl.isBlank() || ch.logoUrl.contains("wikimedia.org")) {
+                        nextCh = nextCh.copy(logoUrl = fresh.logoUrl)
+                        migrated = true
+                    }
+                    val firstUrl = ch.sources.firstOrNull()?.url.orEmpty()
+                    val needsStreamUpgrade =
+                        firstUrl.contains("youtube.com") ||
+                            firstUrl == "https://demiroren-live.daioncdn.net/kanald/kanald.m3u8" ||
+                            firstUrl == "https://dogus-live.daioncdn.net/startv/startv.m3u8" ||
+                            firstUrl == "https://dogus-live.daioncdn.net/ntv/ntv.m3u8" ||
+                            firstUrl == "https://tv8-live.daioncdn.net/tv8/tv8.m3u8" ||
+                            firstUrl == "https://kanal7-live.daioncdn.net/kanal7/kanal7.m3u8"
+                    if (needsStreamUpgrade) {
+                        nextCh = nextCh.copy(sources = fresh.sources)
+                        migrated = true
+                    }
+                    nextCh
                 } else {
                     ch
                 }

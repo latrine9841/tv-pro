@@ -5,8 +5,9 @@ import com.tvhelper.app.model.StreamSource
 import com.tvhelper.app.model.StreamType
 
 /**
- * Curated list of legal, free-to-air Turkish television channels with fast direct PNG logos
- * and dual-engine (official HLS + official YouTube Live) failover sources.
+ * Curated list of legal, free-to-air Turkish television channels.
+ * Primary source is always a direct YouTube-free 1080p/1440p/720p HLS (.m3u8) stream;
+ * official YouTube Live is kept as a secondary/backup source (resolved to native HLS when live).
  */
 object DefaultChannels {
 
@@ -23,8 +24,8 @@ object DefaultChannels {
             logoUrl = "$LOGO_CDN/trt-1-tr.png",
             epgId = "TRT1.tr",
             sources = listOf(
-                StreamSource("https://tv-trt1.medya.trt.com.tr/master.m3u8", StreamType.HLS, "TRT Resmi HLS"),
-                StreamSource("https://www.youtube.com/@trt1/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("https://tv-trt1.medya.trt.com.tr/master.m3u8", StreamType.HLS, "TRT 1440p HLS"),
+                StreamSource("https://www.youtube.com/@trt1/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             ),
             isFavorite = true
         ),
@@ -36,7 +37,8 @@ object DefaultChannels {
             logoUrl = "$LOGO_CDN/atv-tr.png",
             epgId = "ATV.tr",
             sources = listOf(
-                StreamSource("https://www.youtube.com/@atv/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_1080p.m3u8", StreamType.HLS, "1080p HLS"),
+                StreamSource("https://www.youtube.com/@atv/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             ),
             isFavorite = true
         ),
@@ -48,8 +50,8 @@ object DefaultChannels {
             logoUrl = "$LOGO_CDN/kanal-d-tr.png",
             epgId = "KanalD.tr",
             sources = listOf(
-                StreamSource("https://demiroren-live.daioncdn.net/kanald/kanald.m3u8", StreamType.HLS, "Resmi HLS"),
-                StreamSource("https://www.youtube.com/@kanald/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("https://demiroren.daioncdn.net/kanald/kanald.m3u8?app=kanald_web&ce=3", StreamType.HLS, "1080p HLS"),
+                StreamSource("https://www.youtube.com/@kanald/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             ),
             isFavorite = true
         ),
@@ -61,8 +63,9 @@ object DefaultChannels {
             logoUrl = "$LOGO_CDN/show-tv-tr.png",
             epgId = "ShowTV.tr",
             sources = listOf(
-                StreamSource("https://ciner-live.daioncdn.net/showtv/showtv.m3u8", StreamType.HLS, "Resmi HLS"),
-                StreamSource("https://www.youtube.com/@showtv/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/showtv/showtv_1080p.m3u8", StreamType.HLS, "1080p HLS"),
+                StreamSource("https://ciner-live.daioncdn.net/showtv/showtv.m3u8", StreamType.HLS, "HLS Yedek"),
+                StreamSource("https://www.youtube.com/@showtv/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             ),
             isFavorite = true
         ),
@@ -74,8 +77,8 @@ object DefaultChannels {
             logoUrl = "$LOGO_CDN/star-tv-tr.png",
             epgId = "StarTV.tr",
             sources = listOf(
-                StreamSource("https://dogus-live.daioncdn.net/startv/startv.m3u8", StreamType.HLS, "Resmi HLS"),
-                StreamSource("https://www.youtube.com/@startv/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("https://dogus.daioncdn.net/startv/startv_720p.m3u8?app=a20ac41e-bdc3-4aa1-934d-26b484480ac9&ce=3&sid=8l4w3lst4co5", StreamType.HLS, "720p HLS"),
+                StreamSource("https://www.youtube.com/@startv/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             )
         ),
         Channel(
@@ -86,7 +89,8 @@ object DefaultChannels {
             logoUrl = "$LOGO_CDN/now-tr.png",
             epgId = "NOW.tr",
             sources = listOf(
-                StreamSource("https://www.youtube.com/@nowtvturkiye/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_720p.m3u8", StreamType.HLS, "720p HLS"),
+                StreamSource("https://www.youtube.com/@nowtvturkiye/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             )
         ),
         Channel(
@@ -97,8 +101,8 @@ object DefaultChannels {
             logoUrl = "$LOGO_CDN/tv8-tr.png",
             epgId = "TV8.tr",
             sources = listOf(
-                StreamSource("https://tv8-live.daioncdn.net/tv8/tv8.m3u8", StreamType.HLS, "Resmi HLS"),
-                StreamSource("https://www.youtube.com/@tv8/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("https://tv8.daioncdn.net/tv8/tv8.m3u8?app=7ddc255a-ef47-4e81-ab14-c0e5f2949788&ce=3", StreamType.HLS, "1080p HLS"),
+                StreamSource("https://www.youtube.com/@tv8/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             )
         ),
         Channel(
@@ -109,230 +113,293 @@ object DefaultChannels {
             logoUrl = "$LOGO_CDN/kanal-7-tr.png",
             epgId = "Kanal7.tr",
             sources = listOf(
-                StreamSource("https://kanal7-live.daioncdn.net/kanal7/kanal7.m3u8", StreamType.HLS, "Resmi HLS"),
-                StreamSource("https://www.youtube.com/@kanal7/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("https://kanal7.blutv.com/blutv_kanal7_live/live.m3u8", StreamType.HLS, "720p HLS"),
+                StreamSource("https://www.youtube.com/@kanal7/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
+            )
+        ),
+        Channel(
+            id = "a2tv",
+            number = 9,
+            name = "A2 TV",
+            category = "Ulusal",
+            logoUrl = "$LOGO_CDN/a2-tr.png",
+            epgId = "A2TV.tr",
+            sources = listOf(
+                StreamSource("https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/a2tv/a2tv.m3u8", StreamType.HLS, "1080p HLS")
+            )
+        ),
+        Channel(
+            id = "beyaztv",
+            number = 10,
+            name = "Beyaz TV",
+            category = "Ulusal",
+            logoUrl = "$LOGO_CDN/beyaz-tv-tr.png",
+            epgId = "BeyazTV.tr",
+            sources = listOf(
+                StreamSource("https://mn-nl.mncdn.com/blutv_beyaztv2/live.m3u8", StreamType.HLS, "720p HLS")
             )
         ),
         Channel(
             id = "trt2",
-            number = 9,
+            number = 11,
             name = "TRT 2",
             category = "Ulusal",
             logoUrl = "$LOGO_CDN/trt-2-tr.png",
             epgId = "TRT2.tr",
             sources = listOf(
-                StreamSource("https://tv-trt2.medya.trt.com.tr/master.m3u8", StreamType.HLS, "TRT Resmi HLS"),
-                StreamSource("https://www.youtube.com/@trt2/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("https://tv-trt2.medya.trt.com.tr/master.m3u8", StreamType.HLS, "TRT HLS"),
+                StreamSource("https://www.youtube.com/@trt2/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             )
         ),
         Channel(
             id = "tv360",
-            number = 10,
+            number = 12,
             name = "360",
             category = "Ulusal",
             logoUrl = "$LOGO_CDN/360-tr.png",
             epgId = "360.tr",
             sources = listOf(
-                StreamSource("https://turkmedya-live.ercdn.net/tv360/tv360.m3u8", StreamType.HLS, "Resmi HLS"),
-                StreamSource("https://www.youtube.com/@tv360comtr/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("https://turkmedya-live.ercdn.net/tv360/tv360.m3u8", StreamType.HLS, "720p HLS"),
+                StreamSource("https://www.youtube.com/@tv360comtr/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             )
         ),
 
         // --- HABER ---
         Channel(
             id = "trthaber",
-            number = 11,
+            number = 13,
             name = "TRT Haber",
             category = "Haber",
             logoUrl = "$LOGO_CDN/trt-haber-tr.png",
             epgId = "TRTHaber.tr",
             sources = listOf(
-                StreamSource("https://tv-trthaber.medya.trt.com.tr/master.m3u8", StreamType.HLS, "TRT Resmi HLS"),
-                StreamSource("https://www.youtube.com/@trthaber/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("https://tv-trthaber.medya.trt.com.tr/master.m3u8", StreamType.HLS, "TRT HLS"),
+                StreamSource("https://www.youtube.com/@trthaber/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             ),
             isFavorite = true
         ),
         Channel(
             id = "ntv",
-            number = 12,
+            number = 14,
             name = "NTV",
             category = "Haber",
             logoUrl = "$LOGO_CDN/ntv-tr.png",
             epgId = "NTV.tr",
             sources = listOf(
-                StreamSource("https://dogus-live.daioncdn.net/ntv/ntv.m3u8", StreamType.HLS, "Resmi HLS"),
-                StreamSource("https://www.youtube.com/@NTV/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("https://dogus.daioncdn.net/ntv/ntv.m3u8?app=ntv_web", StreamType.HLS, "1080p HLS"),
+                StreamSource("https://www.youtube.com/@NTV/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             )
         ),
         Channel(
             id = "haberturk",
-            number = 13,
+            number = 15,
             name = "Habertürk",
             category = "Haber",
             logoUrl = "$LOGO_CDN/haberturk-tr.png",
             epgId = "HaberturkTV.tr",
             sources = listOf(
-                StreamSource("https://ciner-live.daioncdn.net/haberturktv/haberturktv.m3u8", StreamType.HLS, "Resmi HLS"),
-                StreamSource("https://www.youtube.com/@HaberturkTV/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("https://tv.ensonhaber.com/haberturk/haberturk.m3u8", StreamType.HLS, "720p HLS"),
+                StreamSource("https://ciner-live.daioncdn.net/haberturktv/haberturktv.m3u8", StreamType.HLS, "HLS Yedek"),
+                StreamSource("https://www.youtube.com/@HaberturkTV/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             )
         ),
         Channel(
             id = "cnnturk",
-            number = 14,
+            number = 16,
             name = "CNN Türk",
             category = "Haber",
             logoUrl = "$LOGO_CDN/cnn-turk-tr.png",
             epgId = "CNNTurk.tr",
             sources = listOf(
-                StreamSource("https://www.youtube.com/@cnnturk/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("http://85.117.61.84/cnnturk/index.m3u8", StreamType.HLS, "1080p HLS"),
+                StreamSource("https://www.youtube.com/@cnnturk/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             )
         ),
         Channel(
             id = "ahaber",
-            number = 15,
+            number = 17,
             name = "A Haber",
             category = "Haber",
             logoUrl = "$LOGO_CDN/a-haber-tr.png",
             epgId = "AHaber.tr",
             sources = listOf(
-                StreamSource("https://www.youtube.com/@ahaber/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/ahaber/ahaber.m3u8", StreamType.HLS, "1080p HLS"),
+                StreamSource("https://www.youtube.com/@ahaber/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             )
         ),
         Channel(
             id = "halktv",
-            number = 16,
+            number = 18,
             name = "Halk TV",
             category = "Haber",
             logoUrl = "$LOGO_CDN/halk-tv-tr.png",
             epgId = "HalkTV.tr",
             sources = listOf(
-                StreamSource("https://halktv-live.daioncdn.net/halktv/halktv.m3u8", StreamType.HLS, "Resmi HLS"),
-                StreamSource("https://www.youtube.com/@halktvcomtr/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("https://halktv-live.daioncdn.net/halktv/halktv.m3u8", StreamType.HLS, "1080p HLS"),
+                StreamSource("https://www.youtube.com/@halktvcomtr/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             )
         ),
         Channel(
             id = "sozcutv",
-            number = 17,
+            number = 19,
             name = "Sözcü TV",
             category = "Haber",
             logoUrl = "$LOGO_CDN/sozcu-tv-tr.png",
             epgId = "SozcuTV.tr",
             sources = listOf(
-                StreamSource("https://www.youtube.com/@sozcutv/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("https://raw.githubusercontent.com/yaskar661-lgtm/stream/refs/heads/main/filbox/szchd.m3u8", StreamType.HLS, "1080p HLS"),
+                StreamSource("https://www.youtube.com/@sozcutv/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             )
         ),
         Channel(
             id = "haberglobal",
-            number = 18,
+            number = 20,
             name = "Haber Global",
             category = "Haber",
             logoUrl = "$LOGO_CDN/haber-global-tr.png",
             epgId = "HaberGlobal.tr",
             sources = listOf(
-                StreamSource("https://tv.ensonhaber.com/haberglobal/haberglobal.m3u8", StreamType.HLS, "Resmi HLS"),
-                StreamSource("https://www.youtube.com/@HaberGlobal/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("https://tv.ensonhaber.com/haberglobal/haberglobal.m3u8", StreamType.HLS, "720p HLS"),
+                StreamSource("https://www.youtube.com/@HaberGlobal/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
+            )
+        ),
+        Channel(
+            id = "tv24",
+            number = 21,
+            name = "24 TV",
+            category = "Haber",
+            logoUrl = "$LOGO_CDN/24-tv-tr.png",
+            epgId = "24TV.tr",
+            sources = listOf(
+                StreamSource("https://turkmedya-live.ercdn.net/tv24/tv24.m3u8", StreamType.HLS, "720p HLS")
             )
         ),
         Channel(
             id = "bloomberght",
-            number = 19,
+            number = 22,
             name = "Bloomberg HT",
             category = "Haber",
             logoUrl = "$LOGO_CDN/bloomberg-ht-tr.png",
             epgId = "BloombergHT.tr",
             sources = listOf(
-                StreamSource("https://ciner-live.daioncdn.net/bloomberght/bloomberght.m3u8", StreamType.HLS, "Resmi HLS"),
-                StreamSource("https://www.youtube.com/@BloombergHT/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("https://ciner-live.daioncdn.net/bloomberght/bloomberght.m3u8", StreamType.HLS, "720p HLS"),
+                StreamSource("https://www.youtube.com/@BloombergHT/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
+            )
+        ),
+        Channel(
+            id = "apara",
+            number = 23,
+            name = "A Para",
+            category = "Haber",
+            logoUrl = "$LOGO_CDN/a-para-tr.png",
+            epgId = "APara.tr",
+            sources = listOf(
+                StreamSource("https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/apara/apara.m3u8", StreamType.HLS, "1080p HLS")
             )
         ),
 
         // --- SPOR ---
         Channel(
             id = "trtspor",
-            number = 20,
+            number = 24,
             name = "TRT Spor",
             category = "Spor",
             logoUrl = "$LOGO_CDN/trt-spor-tr.png",
             epgId = "TRTSpor.tr",
             sources = listOf(
-                StreamSource("https://tv-trtspor1.medya.trt.com.tr/master.m3u8", StreamType.HLS, "TRT Resmi HLS"),
-                StreamSource("https://www.youtube.com/@trtspor/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("https://tv-trtspor1.medya.trt.com.tr/master.m3u8", StreamType.HLS, "TRT HLS"),
+                StreamSource("https://corestream.siteyaptim.live/trt-spor/index.m3u8", StreamType.HLS, "HLS Yedek"),
+                StreamSource("https://www.youtube.com/@trtspor/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             ),
             isFavorite = true
         ),
         Channel(
             id = "trtspor2",
-            number = 21,
+            number = 25,
             name = "TRT Spor Yıldız",
             category = "Spor",
             logoUrl = "$LOGO_CDN/trt-spor-yildiz-tr.png",
             epgId = "TRTSporYildiz.tr",
             sources = listOf(
-                StreamSource("https://tv-trtspor2.medya.trt.com.tr/master.m3u8", StreamType.HLS, "TRT Resmi HLS")
+                StreamSource("https://trt.daioncdn.net/trtspor-yildiz/master.m3u8?app=web&platform=trtspor", StreamType.HLS, "1440p HLS"),
+                StreamSource("https://tv-trtspor2.medya.trt.com.tr/master.m3u8", StreamType.HLS, "TRT Yedek")
             )
         ),
         Channel(
             id = "aspor",
-            number = 22,
+            number = 26,
             name = "A Spor",
             category = "Spor",
             logoUrl = "$LOGO_CDN/a-spor-tr.png",
             epgId = "ASpor.tr",
             sources = listOf(
-                StreamSource("https://www.youtube.com/@aspor/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/aspor/aspor.m3u8", StreamType.HLS, "1080p HLS"),
+                StreamSource("https://www.youtube.com/@aspor/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             )
         ),
 
         // --- BELGESEL ---
         Channel(
             id = "trtbelgesel",
-            number = 23,
+            number = 27,
             name = "TRT Belgesel",
             category = "Belgesel",
             logoUrl = "$LOGO_CDN/trt-belgesel-tr.png",
             epgId = "TRTBelgesel.tr",
             sources = listOf(
-                StreamSource("https://tv-trtbelgesel.medya.trt.com.tr/master.m3u8", StreamType.HLS, "TRT Resmi HLS"),
-                StreamSource("https://www.youtube.com/@trtbelgesel/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("https://tv-trtbelgesel.medya.trt.com.tr/master.m3u8", StreamType.HLS, "TRT HLS"),
+                StreamSource("https://www.youtube.com/@trtbelgesel/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             )
         ),
         Channel(
             id = "trtavaz",
-            number = 24,
+            number = 28,
             name = "TRT Avaz",
             category = "Belgesel",
             logoUrl = "$LOGO_CDN/trt-avaz-tr.png",
             epgId = "TRTAvaz.tr",
             sources = listOf(
-                StreamSource("https://tv-trtavaz.medya.trt.com.tr/master.m3u8", StreamType.HLS, "TRT Resmi HLS")
+                StreamSource("https://tv-trtavaz.medya.trt.com.tr/master.m3u8", StreamType.HLS, "TRT HLS")
             )
         ),
 
         // --- ÇOCUK ---
         Channel(
             id = "trtcocuk",
-            number = 25,
+            number = 29,
             name = "TRT Çocuk",
             category = "Çocuk",
             logoUrl = "$LOGO_CDN/trt-cocuk-tr.png",
             epgId = "TRTCocuk.tr",
             sources = listOf(
-                StreamSource("https://tv-trtcocuk.medya.trt.com.tr/master.m3u8", StreamType.HLS, "TRT Resmi HLS"),
-                StreamSource("https://www.youtube.com/@trtcocuk/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("https://tv-trtcocuk.medya.trt.com.tr/master.m3u8", StreamType.HLS, "1440p HLS"),
+                StreamSource("https://www.youtube.com/@trtcocuk/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             )
         ),
         Channel(
             id = "minikago",
-            number = 26,
+            number = 30,
             name = "Minika GO",
             category = "Çocuk",
             logoUrl = "$LOGO_CDN/minika-go-tr.png",
             epgId = "MinikaGO.tr",
             sources = listOf(
-                StreamSource("https://www.youtube.com/@minikago/live", StreamType.YOUTUBE_LIVE, "YouTube Resmi Canlı")
+                StreamSource("https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/minikago/minikago.m3u8", StreamType.HLS, "720p HLS")
+            )
+        ),
+        Channel(
+            id = "minikacocuk",
+            number = 31,
+            name = "Minika Çocuk",
+            category = "Çocuk",
+            logoUrl = "$LOGO_CDN/minika-cocuk-tr.png",
+            epgId = "MinikaCocuk.tr",
+            sources = listOf(
+                StreamSource("https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/minikago_cocuk/minikago_cocuk.m3u8", StreamType.HLS, "720p HLS")
             )
         )
     )
 
+    val byId: Map<String, Channel> = list.associateBy { it.id }
     val logosById: Map<String, String> = list.associate { it.id to it.logoUrl }
 }

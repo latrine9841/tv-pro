@@ -27,12 +27,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -51,12 +54,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.tvhelper.app.model.Channel
 import com.tvhelper.app.model.ChannelEpgInfo
 import com.tvhelper.app.player.DualEnginePlayer
@@ -71,23 +72,29 @@ fun PlayerScreen(
     state: TvUiState,
     epgInfo: ChannelEpgInfo,
     onAutoFailover: (Int) -> Unit,
+    onAllSourcesFailed: (String) -> Unit,
     onStatusChanged: (PlayerStatus, String?) -> Unit,
+    onVideoResolutionChanged: (String) -> Unit,
     onSelectChannel: (Channel) -> Unit,
     onSelectCategory: (String) -> Unit,
     onToggleFavorite: (Channel) -> Unit,
     onCycleSource: () -> Unit,
+    onCycleAspectRatio: () -> Unit,
     onOpenDashboard: () -> Unit
 ) {
     val channel = state.currentChannel
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-        // 1. Fullscreen Dual-Engine Video Player
+        // 1. Fullscreen Max-Quality Dual-Engine Video Player
         if (channel != null) {
             DualEnginePlayer(
                 sources = channel.sources,
                 activeSourceIndex = state.activeSourceIndex,
+                aspectRatioMode = state.aspectRatioMode,
                 onAutoFailover = onAutoFailover,
+                onAllSourcesFailed = onAllSourcesFailed,
                 onStatusChanged = onStatusChanged,
+                onVideoResolutionChanged = onVideoResolutionChanged,
                 modifier = Modifier.fillMaxSize()
             )
         }
@@ -112,7 +119,7 @@ fun PlayerScreen(
             }
         }
 
-        // 3. Error Overlay (when all sources fail)
+        // 3. Error Overlay (when all sources + auto-heal fail)
         if (state.playerStatus == PlayerStatus.ERROR && !state.showChannelDrawer) {
             Box(
                 modifier = Modifier
@@ -144,7 +151,7 @@ fun PlayerScreen(
             }
         }
 
-        // 4. Bottom Glass TV+ Info & EPG Bar
+        // 4. Bottom Glass TV+ Info & EPG Bar (with live resolution badge!)
         AnimatedVisibility(
             visible = state.showInfoBar && !state.showChannelDrawer && channel != null,
             enter = slideInVertically { it } + fadeIn(),
@@ -155,12 +162,13 @@ fun PlayerScreen(
                 BottomChannelInfoBar(
                     channel = channel,
                     activeSourceIndex = state.activeSourceIndex,
+                    videoQualityLabel = state.videoQualityLabel,
                     epgInfo = epgInfo
                 )
             }
         }
 
-        // 5. Left Slide-in Channel Guide Drawer
+        // 5. Left Slide-in Channel Guide Drawer (auto-scrolls & focuses current channel!)
         AnimatedVisibility(
             visible = state.showChannelDrawer,
             enter = slideInHorizontally { -it } + fadeIn(),
@@ -172,6 +180,8 @@ fun PlayerScreen(
                 onSelectChannel = onSelectChannel,
                 onSelectCategory = onSelectCategory,
                 onToggleFavorite = onToggleFavorite,
+                onCycleSource = onCycleSource,
+                onCycleAspectRatio = onCycleAspectRatio,
                 onOpenDashboard = onOpenDashboard
             )
         }
@@ -182,6 +192,7 @@ fun PlayerScreen(
 private fun BottomChannelInfoBar(
     channel: Channel,
     activeSourceIndex: Int,
+    videoQualityLabel: String,
     epgInfo: ChannelEpgInfo
 ) {
     val activeSource = channel.sources.getOrNull(activeSourceIndex)
@@ -225,11 +236,10 @@ private fun BottomChannelInfoBar(
 
             Spacer(Modifier.width(16.dp))
 
-            // Logo
             ChannelLogoBadge(channel = channel, sizeDp = 54)
             Spacer(Modifier.width(16.dp))
 
-            // Channel Name + EPG
+            // Channel Name + Resolution + EPG
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -239,7 +249,6 @@ private fun BottomChannelInfoBar(
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.width(10.dp))
-                    // LIVE pill
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
@@ -250,6 +259,23 @@ private fun BottomChannelInfoBar(
                         Box(Modifier.size(6.dp).clip(CircleShape).background(Color.White))
                         Spacer(Modifier.width(5.dp))
                         Text("CANLI", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    if (videoQualityLabel.isNotBlank()) {
+                        Spacer(Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(TvColors.AccentCyan.copy(alpha = 0.2f))
+                                .border(1.dp, TvColors.AccentCyan.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                text = videoQualityLabel,
+                                color = TvColors.AccentCyan,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
                     }
                     Spacer(Modifier.width(8.dp))
                     Text(
@@ -310,9 +336,11 @@ private fun ChannelGuideDrawer(
     onSelectChannel: (Channel) -> Unit,
     onSelectCategory: (String) -> Unit,
     onToggleFavorite: (Channel) -> Unit,
+    onCycleSource: () -> Unit,
+    onCycleAspectRatio: () -> Unit,
     onOpenDashboard: () -> Unit
 ) {
-    val firstFocus = remember { FocusRequester() }
+    val activeItemFocus = remember { FocusRequester() }
     val filtered = remember(state.visibleChannels, state.selectedCategory) {
         when (state.selectedCategory) {
             "Tümü" -> state.visibleChannels
@@ -321,9 +349,21 @@ private fun ChannelGuideDrawer(
         }
     }
 
-    LaunchedEffect(Unit) {
+    val currentIdx = remember(filtered, state.currentChannel?.id) {
+        filtered.indexOfFirst { it.id == state.currentChannel?.id }
+    }
+
+    // Center the currently playing channel in the visible viewport immediately!
+    val listState = rememberLazyListState(
+        initialFirstVisibleItemIndex = if (currentIdx >= 0) (currentIdx - 3).coerceAtLeast(0) else 0
+    )
+
+    LaunchedEffect(state.showChannelDrawer, state.selectedCategory, currentIdx) {
+        if (currentIdx >= 0) {
+            listState.scrollToItem((currentIdx - 3).coerceAtLeast(0))
+        }
         try {
-            firstFocus.requestFocus()
+            activeItemFocus.requestFocus()
         } catch (_: Exception) {
         }
     }
@@ -331,7 +371,7 @@ private fun ChannelGuideDrawer(
     Column(
         modifier = Modifier
             .fillMaxHeight()
-            .width(420.dp)
+            .width(440.dp)
             .background(TvColors.Glass)
             .border(1.dp, TvColors.BorderSubtle)
             .padding(20.dp)
@@ -352,13 +392,34 @@ private fun ChannelGuideDrawer(
                 ) {
                     Text("PRO", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
                 }
-                Spacer(Modifier.width(10.dp))
-                Text("Kanal Rehberi", color = TvColors.TextSecondary, fontSize = 14.sp)
             }
             FocusablePillButton("Ana Ekran", Icons.Default.Home, onClick = onOpenDashboard)
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
+
+        // Quick Player Controls: Source Switch (A/B/C) & Aspect Ratio (Sığdır/Doldur)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val sourceCount = state.currentChannel?.sources?.size ?: 1
+            val sourceLabel = "Kaynak ${state.activeSourceIndex + 1}/$sourceCount"
+            FocusablePillButton(
+                text = sourceLabel,
+                icon = Icons.Default.SwapHoriz,
+                onClick = onCycleSource,
+                modifier = Modifier.weight(1f)
+            )
+            FocusablePillButton(
+                text = "Oran: ${state.aspectRatioMode.label}",
+                icon = Icons.Default.AspectRatio,
+                onClick = onCycleAspectRatio,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
 
         // Category pills
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -395,21 +456,19 @@ private fun ChannelGuideDrawer(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
 
         LazyColumn(
+            state = listState,
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(bottom = 24.dp),
             modifier = Modifier.weight(1f)
         ) {
             items(filtered, key = { it.id }) { ch ->
                 val isCurrent = ch.id == state.currentChannel?.id
+                val shouldFocus = isCurrent || (currentIdx < 0 && ch == filtered.firstOrNull())
                 var focused by remember { mutableStateOf(false) }
-                val mod = if (isCurrent || ch == filtered.firstOrNull()) {
-                    Modifier.focusRequester(firstFocus)
-                } else {
-                    Modifier
-                }
+                val mod = if (shouldFocus) Modifier.focusRequester(activeItemFocus) else Modifier
 
                 Row(
                     modifier = mod
@@ -417,7 +476,7 @@ private fun ChannelGuideDrawer(
                         .clip(RoundedCornerShape(12.dp))
                         .background(
                             when {
-                                focused -> TvColors.AccentCyan.copy(alpha = 0.22f)
+                                focused -> TvColors.AccentCyan.copy(alpha = 0.24f)
                                 isCurrent -> TvColors.SurfaceElevated
                                 else -> Color(0x6611192E)
                             }
@@ -426,7 +485,7 @@ private fun ChannelGuideDrawer(
                             width = if (focused) 2.dp else 1.dp,
                             color = when {
                                 focused -> TvColors.AccentCyan
-                                isCurrent -> TvColors.LiveRed.copy(alpha = 0.7f)
+                                isCurrent -> TvColors.LiveRed.copy(alpha = 0.8f)
                                 else -> TvColors.BorderSubtle
                             },
                             shape = RoundedCornerShape(12.dp)
@@ -434,7 +493,7 @@ private fun ChannelGuideDrawer(
                         .onFocusChanged { focused = it.isFocused }
                         .focusable()
                         .clickable { onSelectChannel(ch) }
-                        .padding(horizontal = 14.dp, vertical = 11.dp),
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -456,8 +515,8 @@ private fun ChannelGuideDrawer(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = ch.category,
-                            color = TvColors.TextSecondary,
+                            text = if (isCurrent) "Şu an izleniyor • ${ch.category}" else ch.category,
+                            color = if (isCurrent) TvColors.AccentCyan else TvColors.TextSecondary,
                             fontSize = 11.sp
                         )
                     }
@@ -491,21 +550,23 @@ fun FocusablePillButton(
             .onFocusChanged { focused = it.isFocused }
             .focusable()
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = icon,
             contentDescription = text,
             tint = if (focused) Color(0xFF04101A) else Color.White,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(16.dp)
         )
         Spacer(Modifier.width(6.dp))
         Text(
             text = text,
             color = if (focused) Color(0xFF04101A) else Color.White,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
