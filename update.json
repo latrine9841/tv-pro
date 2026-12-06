@@ -1,6 +1,6 @@
 {
-  "versionCode": 35,
-  "versionName": "2.6.5",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.6.5/TV-PRO.apk",
-  "releaseNotes": "• YouTube tam ekran ve ses açma artık gerçek dokunuş (MotionEvent) ile tetiklenir; otomatik tam ekran ve sesli başlar, yan menüler gizlenir"
+  "versionCode": 36,
+  "versionName": "2.6.6",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.6.6/TV-PRO.apk",
+  "releaseNotes": "• Ana Ekran sağ üstte saat yanında canlı Wi-Fi durumu ikonu (tıklayınca Ağ Ayarları) ve cihaz ayarları çarkı eklendi"
 }
