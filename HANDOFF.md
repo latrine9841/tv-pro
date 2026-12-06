@@ -28,9 +28,9 @@
 - **ADB Kuralı:** Kullanıcı açıkça istemedikçe TV cihazlarına `adb` ile bağlanma.
 
 ### 2. Mevcut Kararlı Sürüm & Geri Dönüş (Backup)
-- **Sürüm:** `2.6.8` (`versionCode = 38`), `main` dalında (önceki kararlı yedek: `backup/v2.6.7-stable`).
+- **Sürüm:** `2.6.8` (`versionCode = 38`), `main` dalında commit `e116e84`.
 - **Kalıcı Yedek Dalı (Rollback Branch):** `backup/v2.6.7-stable` (GitHub `origin` üzerinde `7cc7a5d` noktasında saklı).
-- **GitHub Release:** https://github.com/latrine9841/tv-pro/releases/tag/v2.6.7 (`TV-PRO.apk` ve `TV-PRO-Mobil.apk`, `2.4 MB`).
+- **GitHub Release:** https://github.com/latrine9841/tv-pro/releases/tag/v2.6.8 (`TV-PRO.apk` ve `TV-PRO-Mobil.apk`).
 - **Geri Dönüş Yöntemi:** İleride yeni bir özellik sistemi bozarsa `backup/v2.6.7-stable` dalına geçip sadece `versionCode` değerini +1 artırarak derleyip OTA yayınlamak yeterlidir; böylece TV'deki hiçbir ayar/kanal silinmez.
 
 ### 3. Mimari ve Önemli Kararlar
@@ -46,6 +46,10 @@
   - Ana Ekran sağ üst bar: `"Uygulama Ayarları"` (`Tune` ikonu) → TV PRO ayarları; saat solunda canlı Wi-Fi/Ethernet durumu (`"Bağlı"` / `"Bağlı değil"`, basınca Ağ Ayarları); saat sağında `"Sistem"` çarkı → cihaz ayarları.
   - TV Ayarlar ekranı `BackHandler`, `KEYCODE_ESCAPE`, ilk odak `"Geri"` ve `Sol yön tuşu` (`left = backButtonFocus`) ile kolayca kapanır. `QuickControlsDialog` TV'de `Back` / `Escape` / `Sol yön` ile kapanır.
   - Mobilde (`BuildConfig.IS_MOBILE`): dikey uyumlu Ana Ekran ve Ayarlar, oynatıcıya girince otomatik yatay mod (`SENSOR_LANDSCAPE`), video üstü dokunma katmanı (4.5sn sonra gizlenen kontroller) ve kompakt alt bilgi çubuğu aktiftir.
+- **Yayın Akışı Rehberi (`EpgManager.kt`, `EpgGuideScreen.kt`, `TvViewModel.kt`):**
+  - XMLTV verisi `epg_cache.json` olarak diske önbelleklenir ve Türkçe karakter / `HD-FHD-SD` normalizasyonu ile kanallarla eşleşir.
+  - TV'de 12 saatlik 2D zaman çizelgesi (sol sabit kanal sütunu, üst saat/şimdi çizgisi, yatay senkron program blokları); Mobilde dikey uyumlu kanal seçici ve saatlik program listesi sunar.
+  - Yayındaki programa basınca doğrudan kanalı açar; gelecek programlarda detay penceresi ve uygulama içi `"Hatırlatıcı Kur"` (`dueReminder` uyarısı) çalışır. Ana Ekran ve Oynatıcıdan erişilir.
 
 ### 4. Kullanıcının Android TV 10 Kutusu (`KM1`, `192.168.1.109:5555`) Notları
 *(Bu sohbette ADB ile zaten uygulandı — tekrar istenmedikçe dokunma)*:
@@ -57,11 +61,12 @@
 
 ## 🇬🇧 ENGLISH TECHNICAL SUMMARY (For AI Agent Reference)
 
-- **Workspace:** `/Users/efe/Documents/projects/tvHelper` | **Release:** `v2.6.7` (`versionCode = 37`, commit `7cc7a5d`, backup branch `backup/v2.6.7-stable`).
+- **Workspace:** `/Users/efe/Documents/projects/tvHelper` | **Release:** `v2.6.8` (`versionCode = 38`, commit `e116e84`, backup branch `backup/v2.6.7-stable`).
 - **Core Files:**
   - [Models.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/model/Models.kt): `StreamType { HLS, YOUTUBE_LIVE, WEB_PAGE }`, `AppSettings`.
   - [DefaultChannels.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/data/DefaultChannels.kt) & [ChannelRepository.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/data/ChannelRepository.kt): `cnnturk` has `1080p HLS`, `Resmi Web TV` (`WEB_PAGE`), and `YouTube Yedek` (`YOUTUBE_LIVE`).
   - [StreamResolver.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/player/StreamResolver.kt): Direct `OkHttpDataSource.Factory(sharedClient)` (no `SimpleCache`), CDN `Referer` headers, primary + backup manifest pre-warming.
   - [DualEnginePlayer.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/player/DualEnginePlayer.kt): `HlsExoPlayerView` (`DefaultLoadControl(6_000, 24_000, 1_200, 2_500)` + 8s buffering watchdog), `OfficialWebChannelPlayer` (ad-blocking `shouldInterceptRequest` + `onShowCustomView` fullscreen), `OfficialYouTubeIframePlayer` (`m.youtube.com/watch` + `onShowCustomView` + `MotionEvent` `tapAt`).
   - [YouTubeLoginDialog.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/ui/YouTubeLoginDialog.kt), [WebAdminServer.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/server/WebAdminServer.kt), [index.html](file:///Users/efe/Documents/projects/tvHelper/app/src/main/assets/webpanel/index.html): Classic Google Login + `RemoteTextBus` phone keyboard bridge (`/api/remote` `"text"`).
+  - [EpgManager.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/data/EpgManager.kt), [EpgGuideScreen.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/ui/EpgGuideScreen.kt): Disk-cached XMLTV (`epg_cache.json`), Turkish channel key normalization, TV 2D time-grid / Mobile portrait guide, and in-app `EpgReminder` alerts.
   - [DashboardScreen.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/ui/DashboardScreen.kt), [SettingsScreen.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/ui/SettingsScreen.kt), [PlayerScreen.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/ui/PlayerScreen.kt), [MainActivity.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/MainActivity.kt): `SystemStatusCluster` (live Wi-Fi/Ethernet + clock + `Sistem` gear), `Uygulama Ayarları` (`Tune`), TV D-pad `BackHandler`/`focusProperties` fixes, and `BuildConfig.IS_MOBILE` portrait + auto-landscape player + touch overlay.
