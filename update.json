@@ -1,6 +1,6 @@
 {
-  "versionCode": 36,
-  "versionName": "2.6.6",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.6.6/TV-PRO.apk",
-  "releaseNotes": "• Ana Ekran sağ üstte saat yanında canlı Wi-Fi durumu ikonu (tıklayınca Ağ Ayarları) ve cihaz ayarları çarkı eklendi"
+  "versionCode": 37,
+  "versionName": "2.6.7",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.6.7/TV-PRO.apk",
+  "releaseNotes": "• Ana Ekran üst barda 'Uygulama Ayarları' (Tune ikonu) ve saatin sağındaki 'Sistem' (Cihaz Ayarları çarkı) net şekilde ayrıldı"
 }
