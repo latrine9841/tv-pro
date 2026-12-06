@@ -118,6 +118,7 @@ fun DashboardScreen(
     val theme = remember(state.settings.launcherTheme) { LauncherThemes.byId(state.settings.launcherTheme) }
     val bgBrush = remember(state.settings.launcherTheme) { LauncherThemes.backgroundBrush(state.settings.launcherTheme) }
     var clockText by remember { mutableStateOf("") }
+    var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
     var editMode by remember { mutableStateOf(false) }
     var isNetworkConnected by remember { mutableStateOf(true) }
     var isEthernet by remember { mutableStateOf(false) }
@@ -181,7 +182,8 @@ fun DashboardScreen(
         }
         val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
         while (true) {
-            clockText = fmt.format(Date())
+            nowMs = System.currentTimeMillis()
+            clockText = fmt.format(Date(nowMs))
             delay(20_000)
         }
     }
@@ -191,6 +193,13 @@ fun DashboardScreen(
             .fillMaxSize()
             .background(bgBrush)
     ) {
+        val gridColumns = if (BuildConfig.IS_MOBILE) 2 else 5
+        val channelGridRows = remember(state.visibleChannels, gridColumns) {
+            state.visibleChannels.chunked(gridColumns)
+        }
+        val sectionGap = if (BuildConfig.IS_MOBILE) 20.dp else 28.dp
+        val gridRowGap = if (BuildConfig.IS_MOBILE) 10.dp else 14.dp
+
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = if (BuildConfig.IS_MOBILE) {
@@ -198,7 +207,7 @@ fun DashboardScreen(
             } else {
                 PaddingValues(horizontal = 44.dp, vertical = 28.dp)
             },
-            verticalArrangement = Arrangement.spacedBy(if (BuildConfig.IS_MOBILE) 20.dp else 28.dp)
+            verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             // Minimal Projectivy / Apple TV Top Bar (NO IP address!)
             item(key = "header") {
@@ -319,7 +328,7 @@ fun DashboardScreen(
 
             // ROW 1: SON İZLENEN 5 KANAL
             item(key = "recent_row") {
-                Column {
+                Column(modifier = Modifier.padding(top = sectionGap)) {
                     SectionHeader(
                         title = "Son İzlenenler",
                         accent = TvColors.LiveRed,
@@ -347,7 +356,7 @@ fun DashboardScreen(
             // ROW 2: UYGULAMALARIM (Only on TV Launcher, hidden on Mobile!)
             if (!BuildConfig.IS_MOBILE) {
                 item(key = "apps_row") {
-                    Column {
+                    Column(modifier = Modifier.padding(top = sectionGap)) {
                         SectionHeader(title = "Uygulamalarım", accent = theme.accent, hint = "Sabitle / Taşı / Sil için OK basılı tut")
                         Spacer(Modifier.height(12.dp))
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -367,45 +376,46 @@ fun DashboardScreen(
                 }
             }
 
-            // ROW 3: FAVORİ KANALLAR
-            if (state.favoriteChannels.isNotEmpty()) {
-                item(key = "fav_row") {
-                    Column {
-                        SectionHeader(title = "Favori Kanallar", accent = TvColors.Gold)
-                        Spacer(Modifier.height(12.dp))
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            items(state.favoriteChannels, key = { "fav_${it.id}" }) { ch ->
-                                val isMoving = (state.movingTarget as? MovingTarget.ChannelItem)?.channelId == ch.id
-                                ChannelTile(
-                                    channel = ch,
-                                    isMoving = isMoving,
-                                    accent = theme.accent,
-                                    onClick = { if (editMode) onLongPressChannel(ch) else onSelectChannel(ch) },
-                                    onLongClick = { onLongPressChannel(ch) }
-                                )
-                            }
+            // ROW 3: TÜM KANALLAR (Sıralı 5-sütunlu TV / 2-sütunlu Mobil ızgara)
+            item(key = "all_channels_header") {
+                Column(modifier = Modifier.padding(top = sectionGap, bottom = 12.dp)) {
+                    SectionHeader(
+                        title = "Tüm Kanallar (${state.visibleChannels.size})",
+                        accent = theme.accent,
+                        hint = if (BuildConfig.IS_MOBILE) {
+                            "Kanal sırasına göre • Düzenlemek için basılı tut"
+                        } else {
+                            "Kanal sırasına göre • Düzenlemek için OK basılı tut"
                         }
-                    }
+                    )
                 }
             }
 
-            // On Mobile, also show all channels row for easy touch browsing
-            if (BuildConfig.IS_MOBILE) {
-                item(key = "mobile_all_row") {
-                    Column {
-                        SectionHeader(title = "Tüm Kanallar (${state.visibleChannels.size})", accent = theme.accent)
-                        Spacer(Modifier.height(12.dp))
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            items(state.visibleChannels, key = { "mob_all_${it.id}" }) { ch ->
-                                ChannelTile(
-                                    channel = ch,
-                                    isMoving = false,
-                                    accent = theme.accent,
-                                    onClick = { onSelectChannel(ch) },
-                                    onLongClick = { onLongPressChannel(ch) }
-                                )
-                            }
-                        }
+            itemsIndexed(
+                items = channelGridRows,
+                key = { _, row -> "all_grid_${row.first().id}" }
+            ) { rowIndex, rowChannels ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = if (rowIndex < channelGridRows.lastIndex) gridRowGap else 0.dp),
+                    horizontalArrangement = Arrangement.spacedBy(gridRowGap)
+                ) {
+                    rowChannels.forEach { ch ->
+                        val isMoving = (state.movingTarget as? MovingTarget.ChannelItem)?.channelId == ch.id
+                        ChannelGridCard(
+                            channel = ch,
+                            epg = epgLookup(ch),
+                            nowMs = nowMs,
+                            isMoving = isMoving,
+                            accent = theme.accent,
+                            onClick = { if (editMode) onLongPressChannel(ch) else onSelectChannel(ch) },
+                            onLongClick = { onLongPressChannel(ch) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    repeat(gridColumns - rowChannels.size) {
+                        Spacer(Modifier.weight(1f))
                     }
                 }
             }
@@ -654,26 +664,33 @@ private fun RecentChannelTile(
 }
 
 @Composable
-private fun ChannelTile(
+private fun ChannelGridCard(
     channel: Channel,
+    epg: ChannelEpgInfo,
+    nowMs: Long,
     isMoving: Boolean,
     accent: Color,
     onClick: () -> Unit,
-    onLongClick: () -> Unit
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     var focused by remember { mutableStateOf(false) }
+    val currentProgram = epg.current
+    val progress = remember(currentProgram, nowMs) {
+        currentProgram?.progressAt(nowMs) ?: 0f
+    }
 
     Column(
-        modifier = Modifier
-            .width(156.dp)
-            .height(104.dp)
+        modifier = modifier
+            .height(if (BuildConfig.IS_MOBILE) 114.dp else 124.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(if (focused) Color(0xFF1D2740) else Color(0xBA0F1627))
+            .background(if (focused) Color(0xFF1D2740) else Color(0xCC0F1627))
             .border(
                 width = if (isMoving || focused) 2.5.dp else 1.dp,
                 color = when {
                     isMoving -> TvColors.AccentCyan
                     focused -> Color.White
+                    channel.isFavorite -> TvColors.Gold.copy(alpha = 0.28f)
                     else -> Color.White.copy(alpha = 0.09f)
                 },
                 shape = RoundedCornerShape(14.dp)
@@ -681,30 +698,78 @@ private fun ChannelTile(
             .onFocusChanged { focused = it.isFocused }
             .focusable()
             .tvRemoteClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(12.dp),
+            .padding(if (BuildConfig.IS_MOBILE) 11.dp else 13.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
-            ChannelLogoBadge(channel = channel, sizeDp = 48)
+            ChannelLogoBadge(channel = channel, sizeDp = if (BuildConfig.IS_MOBILE) 40 else 44)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                if (channel.isFavorite) {
+                    Icon(
+                        imageVector = Icons.Filled.Star,
+                        contentDescription = "Favori",
+                        tint = TvColors.Gold,
+                        modifier = Modifier.size(if (BuildConfig.IS_MOBILE) 14.dp else 15.dp)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (focused) accent.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.08f))
+                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = "#${channel.number}",
+                        color = if (focused) Color.White else TvColors.TextSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
-                text = "#${channel.number}",
+                text = channel.name,
+                color = Color.White,
+                fontSize = if (BuildConfig.IS_MOBILE) 14.sp else 15.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = currentProgram?.title ?: channel.category,
                 color = if (focused) accent else TvColors.TextSecondary,
                 fontSize = 11.sp,
-                fontWeight = FontWeight.Bold
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
+            Spacer(Modifier.height(2.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color.White.copy(alpha = if (currentProgram != null) 0.12f else 0.04f))
+            ) {
+                if (currentProgram != null && progress > 0f) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(progress)
+                            .height(3.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (focused) Color.White else accent)
+                    )
+                }
+            }
         }
-        Text(
-            text = channel.name,
-            color = Color.White,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }
 
