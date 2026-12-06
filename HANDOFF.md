@@ -1,6 +1,6 @@
-# TV PRO — Proje Devir ve Bağlam Dosyası / Project Handoff (`v2.7.5`)
+# TV PRO — Proje Devir ve Bağlam Dosyası / Project Handoff (`v2.7.6`)
 
-> **Yeni Sohbet Talimatı / New Chat Instruction:** Herhangi bir değişiklik yapmadan önce bu dosyayı oku. Aşağıdaki tüm bilgiler `v2.7.5` (`versionCode = 45`) itibarıyla doğrulanmış proje durumudur.
+> **Yeni Sohbet Talimatı / New Chat Instruction:** Herhangi bir değişiklik yapmadan önce bu dosyayı oku. Aşağıdaki tüm bilgiler `v2.7.6` (`versionCode = 46`) itibarıyla doğrulanmış proje durumudur.
 
 ---
 
@@ -28,9 +28,9 @@
 - **ADB Kuralı:** Kullanıcı açıkça istemedikçe TV cihazlarına `adb` ile bağlanma.
 
 ### 2. Mevcut Kararlı Sürüm & Geri Dönüş (Backup)
-- **Sürüm:** `2.7.5` (`versionCode = 45`), `main` dalında.
+- **Sürüm:** `2.7.6` (`versionCode = 46`), `main` dalında.
 - **Kalıcı Yedek Dalı (Rollback Branch):** `backup/v2.6.7-stable` (GitHub `origin` üzerinde `7cc7a5d` noktasında saklı).
-- **GitHub Release:** https://github.com/latrine9841/tv-pro/releases/tag/v2.7.5 (`TV-PRO.apk` ve `TV-PRO-Mobil.apk`).
+- **GitHub Release:** https://github.com/latrine9841/tv-pro/releases/tag/v2.7.6 (`TV-PRO.apk` ve `TV-PRO-Mobil.apk`).
 - **Geri Dönüş Yöntemi:** İleride yeni bir özellik sistemi bozarsa `backup/v2.6.7-stable` dalına geçip sadece `versionCode` değerini +1 artırarak derleyip OTA yayınlamak yeterlidir; böylece TV'deki hiçbir ayar/kanal silinmez.
 
 ### 3. Mimari ve Önemli Kararlar
