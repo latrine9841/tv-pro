@@ -1,6 +1,7 @@
 package com.tvhelper.app.player
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.graphics.Color
 import android.os.SystemClock
 import android.view.KeyEvent
@@ -271,7 +272,8 @@ private fun HlsExoPlayerView(
 
     val exoPlayer = remember(context, trackSelector) {
         val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(6_000, 24_000, 1_200, 2_500)
+            .setBufferDurationsMs(5_000, 20_000, 550, 2_000)
+            .setPrioritizeTimeOverSizeThresholds(true)
             .build()
 
         val liveDataSourceFactory = StreamResolver.createLiveDataSourceFactory(context)
@@ -507,9 +509,12 @@ private fun OfficialYouTubeIframePlayer(
         onYoutubeInteractiveNeeded(false)
         onVideoResolutionChanged("YouTube HD")
         onBuffering()
-        delay(1800)
-        isLoading = false
-        onPlaying()
+        // Safety fallback only: onPageFinished / onEmbedReady clears isLoading immediately when ready
+        delay(3_500)
+        if (isLoading) {
+            isLoading = false
+            onPlaying()
+        }
     }
 
     LaunchedEffect(youtubeInteractiveMode, webViewRef) {
@@ -787,9 +792,12 @@ private fun OfficialWebChannelPlayer(
         isLoading = true
         onVideoResolutionChanged("Resmi Web HD")
         onBuffering()
-        delay(2200)
-        isLoading = false
-        onPlaying()
+        // Safety fallback only: onPageFinished clears isLoading immediately when ready
+        delay(3_500)
+        if (isLoading) {
+            isLoading = false
+            onPlaying()
+        }
     }
 
     DisposableEffect(lifecycleOwner, webViewRef) {
@@ -1003,6 +1011,24 @@ private fun OfficialWebChannelPlayer(
         if (isLoading) {
             LoadingIndicatorOverlay("Resmi Web TV açılıyor...")
         }
+    }
+}
+
+@Volatile
+private var webViewWarmedUp = false
+
+/**
+ * Lightweight Chromium WebView provider & CookieManager warm-up so the first
+ * YouTube / Web TV channel opens without cold-init stall, without keeping an
+ * extra WebView in RAM.
+ */
+fun warmUpWebViewEngine(context: Context) {
+    if (webViewWarmedUp) return
+    webViewWarmedUp = true
+    try {
+        WebSettings.getDefaultUserAgent(context.applicationContext)
+        CookieManager.getInstance().setAcceptCookie(true)
+    } catch (_: Throwable) {
     }
 }
 

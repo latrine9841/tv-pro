@@ -27,6 +27,7 @@ import com.tvhelper.app.model.StreamType
 import com.tvhelper.app.server.QrCodeGenerator
 import com.tvhelper.app.server.WebAdminServer
 import com.tvhelper.app.updater.OtaUpdater
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class AppScreen {
     PLAYER,
@@ -109,6 +111,7 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
     private var infoBarJob: Job? = null
     private var numberBufferJob: Job? = null
     private var toastJob: Job? = null
+    private var prewarmJob: Job? = null
 
     init {
         loadInitialData()
@@ -163,31 +166,42 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun loadInitialData() {
-        val channels = channelRepo.loadChannels()
-        val settings = channelRepo.loadSettings()
-        val apps = appsRepo.loadAllApps(settings)
-        val startChannel = channels.firstOrNull { it.id == settings.lastChannelId && !it.isHidden }
-            ?: channels.firstOrNull { !it.isHidden }
+        viewModelScope.launch {
+            val (channels, settings) = withContext(Dispatchers.IO) {
+                channelRepo.loadChannels() to channelRepo.loadSettings()
+            }
+            val startChannel = channels.firstOrNull { it.id == settings.lastChannelId && !it.isHidden }
+                ?: channels.firstOrNull { !it.isHidden }
 
-        val startScreen = if (settings.startInFullscreenPlayer && startChannel != null) {
-            AppScreen.PLAYER
-        } else {
-            AppScreen.DASHBOARD
+            val startScreen = if (settings.startInFullscreenPlayer && startChannel != null) {
+                AppScreen.PLAYER
+            } else {
+                AppScreen.DASHBOARD
+            }
+
+            val savedSourceIdx = startChannel?.let { ch ->
+                settings.preferredSourceByChannel[ch.id]?.coerceIn(0, (ch.sources.size - 1).coerceAtLeast(0))
+            } ?: 0
+
+            _uiState.update {
+                buildDerivedState(it, channels, settings, it.installedApps, startChannel).copy(
+                    screen = startScreen,
+                    activeSourceIndex = savedSourceIdx,
+                    showInfoBar = true
+                )
+            }
+            scheduleHideInfoBar()
+            if (startChannel != null) {
+                prewarmAdjacentChannels(startChannel)
+            }
+
+            // Load installed apps & icons off the Main Thread after player/UI is already live
+            val apps = withContext(Dispatchers.IO) { appsRepo.loadAllApps(settings) }
+            val icons = appsRepo.loadIconsMap(apps)
+            _uiState.update {
+                it.copy(installedApps = apps, appIcons = icons)
+            }
         }
-
-        val savedSourceIdx = startChannel?.let { ch ->
-            settings.preferredSourceByChannel[ch.id]?.coerceIn(0, (ch.sources.size - 1).coerceAtLeast(0))
-        } ?: 0
-
-        _uiState.update {
-            buildDerivedState(it, channels, settings, apps, startChannel).copy(
-                screen = startScreen,
-                activeSourceIndex = savedSourceIdx,
-                showInfoBar = true
-            )
-        }
-        preloadAppIconsAsync(apps)
-        scheduleHideInfoBar()
     }
 
     private fun preloadAppIconsAsync(apps: List<InstalledAppInfo>) {
@@ -205,21 +219,23 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun startWebServer() {
-        val ip = WebAdminServer.getLocalIpAddress()
-        val url = "http://$ip:${WebAdminServer.DEFAULT_PORT}"
-        val qr = QrCodeGenerator.generate(url, 320)
-        _uiState.update { it.copy(webPanelUrl = url, qrBitmap = qr) }
+        viewModelScope.launch(Dispatchers.IO) {
+            val ip = WebAdminServer.getLocalIpAddress()
+            val url = "http://$ip:${WebAdminServer.DEFAULT_PORT}"
+            val qr = QrCodeGenerator.generate(url, 320)
+            _uiState.update { it.copy(webPanelUrl = url, qrBitmap = qr) }
 
-        try {
-            webServer = WebAdminServer(
-                context = getApplication(),
-                channelRepo = channelRepo,
-                appsRepo = appsRepo,
-                onRemoteCommand = { cmd ->
-                    viewModelScope.launch { handleRemoteCommand(cmd) }
-                }
-            ).also { it.start() }
-        } catch (_: Exception) {
+            try {
+                webServer = WebAdminServer(
+                    context = getApplication(),
+                    channelRepo = channelRepo,
+                    appsRepo = appsRepo,
+                    onRemoteCommand = { cmd ->
+                        viewModelScope.launch { handleRemoteCommand(cmd) }
+                    }
+                ).also { it.start() }
+            } catch (_: Exception) {
+            }
         }
     }
 
@@ -487,6 +503,8 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun prewarmAdjacentChannels(current: Channel) {
+        prewarmJob?.cancel()
+        if (!StreamResolver.isUnmeteredNetwork(getApplication())) return
         val list = _uiState.value.visibleChannels
         if (list.isEmpty()) return
         val idx = list.indexOfFirst { it.id == current.id }
@@ -500,11 +518,8 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.value.recentChannels.take(3).forEach {
             if (it.id != current.id) targets.add(it)
         }
-        viewModelScope.launch {
-            for (ch in targets) {
-                val srcIdx = prefs[ch.id] ?: 0
-                StreamResolver.prewarmChannel(ch, srcIdx)
-            }
+        prewarmJob = viewModelScope.launch(Dispatchers.IO) {
+            StreamResolver.prewarmChannelsParallel(targets.toList(), prefs)
         }
     }
 

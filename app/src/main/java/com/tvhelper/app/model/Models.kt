@@ -1,5 +1,6 @@
 package com.tvhelper.app.model
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -9,6 +10,7 @@ enum class StreamType {
     WEB_PAGE      // Official broadcaster live web page played via WebView fullscreen
 }
 
+@Immutable
 @Serializable
 data class StreamSource(
     val url: String,
@@ -16,6 +18,7 @@ data class StreamSource(
     val label: String = "Ana Yayın"
 )
 
+@Immutable
 @Serializable
 data class Channel(
     val id: String,
@@ -29,6 +32,7 @@ data class Channel(
     val isHidden: Boolean = false
 )
 
+@Immutable
 @Serializable
 data class EpgProgram(
     val channelId: String,
@@ -43,11 +47,13 @@ data class EpgProgram(
     }
 }
 
+@Immutable
 data class ChannelEpgInfo(
     val current: EpgProgram? = null,
     val next: EpgProgram? = null
 )
 
+@Immutable
 data class EpgReminder(
     val channelId: String,
     val channelName: String,
@@ -55,6 +61,7 @@ data class EpgReminder(
     val startTimeMs: Long
 )
 
+@Immutable
 @Serializable
 data class AppSettings(
     val autoStartOnBoot: Boolean = false,
@@ -124,6 +131,7 @@ data class InstalledAppDto(
     val isHidden: Boolean
 )
 
+@Immutable
 data class InstalledAppInfo(
     val packageName: String,
     val label: String,
