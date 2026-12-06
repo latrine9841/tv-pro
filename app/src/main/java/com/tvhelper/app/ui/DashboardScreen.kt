@@ -1,6 +1,13 @@
 package com.tvhelper.app.ui
 
+import android.content.Context
+import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -39,11 +46,15 @@ import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SettingsEthernet
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -99,11 +110,66 @@ fun DashboardScreen(
     onHideChannel: (Channel) -> Unit,
     onDeleteChannel: (Channel) -> Unit
 ) {
+    val context = LocalContext.current
     val firstFocus = remember { FocusRequester() }
     val theme = remember(state.settings.launcherTheme) { LauncherThemes.byId(state.settings.launcherTheme) }
     val bgBrush = remember(state.settings.launcherTheme) { LauncherThemes.backgroundBrush(state.settings.launcherTheme) }
     var clockText by remember { mutableStateOf("") }
     var editMode by remember { mutableStateOf(false) }
+    var isNetworkConnected by remember { mutableStateOf(true) }
+    var isEthernet by remember { mutableStateOf(false) }
+
+    fun refreshNetworkState() {
+        try {
+            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+            val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+            val connected = caps != null && (
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ||
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+                )
+            isNetworkConnected = connected
+            isEthernet = caps?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true
+        } catch (_: Exception) {
+        }
+    }
+
+    DisposableEffect(context) {
+        refreshNetworkState()
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = refreshNetworkState()
+            override fun onLost(network: Network) = refreshNetworkState()
+            override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+                refreshNetworkState()
+            }
+        }
+        try {
+            cm?.registerNetworkCallback(NetworkRequest.Builder().build(), callback)
+        } catch (_: Exception) {
+        }
+        onDispose {
+            try {
+                cm?.unregisterNetworkCallback(callback)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun openDeviceSettings(primaryAction: String) {
+        val pm = context.packageManager
+        val candidates = listOf(primaryAction, Settings.ACTION_SETTINGS)
+        for (action in candidates) {
+            try {
+                val intent = Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (intent.resolveActivity(pm) != null) {
+                    context.startActivity(intent)
+                    return
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         try {
@@ -166,11 +232,13 @@ fun DashboardScreen(
                                     )
                                 }
                             }
-                            Text(
-                                text = clockText,
-                                color = Color.White.copy(alpha = 0.92f),
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Light
+                            SystemStatusCluster(
+                                clockText = clockText,
+                                isNetworkConnected = isNetworkConnected,
+                                isEthernet = isEthernet,
+                                compact = true,
+                                onOpenWifiSettings = { openDeviceSettings(Settings.ACTION_WIFI_SETTINGS) },
+                                onOpenDeviceSettings = { openDeviceSettings(Settings.ACTION_SETTINGS) }
                             )
                         }
                         Row(
@@ -231,11 +299,13 @@ fun DashboardScreen(
                             )
                             FocusablePillButton("Ayarlar", Icons.Default.Settings, onClick = onOpenSettings)
                             Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = clockText,
-                                color = Color.White.copy(alpha = 0.92f),
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Light
+                            SystemStatusCluster(
+                                clockText = clockText,
+                                isNetworkConnected = isNetworkConnected,
+                                isEthernet = isEthernet,
+                                compact = false,
+                                onOpenWifiSettings = { openDeviceSettings(Settings.ACTION_WIFI_SETTINGS) },
+                                onOpenDeviceSettings = { openDeviceSettings(Settings.ACTION_SETTINGS) }
                             )
                         }
                     }
@@ -374,6 +444,87 @@ fun DashboardScreen(
                 onStartMoveChannel = onStartMoveChannel,
                 onHideChannel = onHideChannel,
                 onDeleteChannel = onDeleteChannel
+            )
+        }
+    }
+}
+
+@Composable
+private fun SystemStatusCluster(
+    clockText: String,
+    isNetworkConnected: Boolean,
+    isEthernet: Boolean,
+    compact: Boolean,
+    onOpenWifiSettings: () -> Unit,
+    onOpenDeviceSettings: () -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)
+    ) {
+        var wifiFocused by remember { mutableStateOf(false) }
+        Column(
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(if (wifiFocused) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.06f))
+                .border(
+                    width = if (wifiFocused) 1.5.dp else 1.dp,
+                    color = if (wifiFocused) TvColors.AccentCyan else Color.White.copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(10.dp)
+                )
+                .onFocusChanged { wifiFocused = it.isFocused }
+                .focusable()
+                .clickable(onClick = onOpenWifiSettings)
+                .padding(horizontal = if (compact) 7.dp else 9.dp, vertical = if (compact) 4.dp else 5.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                imageVector = when {
+                    !isNetworkConnected -> Icons.Default.WifiOff
+                    isEthernet -> Icons.Default.SettingsEthernet
+                    else -> Icons.Default.Wifi
+                },
+                contentDescription = if (isNetworkConnected) "Ağ Bağlı" else "Bağlı değil",
+                tint = if (isNetworkConnected) Color(0xFF4ADE80) else Color(0xFFF87171),
+                modifier = Modifier.size(if (compact) 16.dp else 18.dp)
+            )
+            Text(
+                text = if (isNetworkConnected) "Bağlı" else "Bağlı değil",
+                color = if (isNetworkConnected) Color(0xFFBBF7D0) else Color(0xFFFECACA),
+                fontSize = if (compact) 8.sp else 9.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
+        }
+
+        Text(
+            text = clockText,
+            color = Color.White.copy(alpha = 0.94f),
+            fontSize = if (compact) 19.sp else 24.sp,
+            fontWeight = FontWeight.Light
+        )
+
+        var gearFocused by remember { mutableStateOf(false) }
+        Box(
+            modifier = Modifier
+                .size(if (compact) 34.dp else 38.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(if (gearFocused) Color.White.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.08f))
+                .border(
+                    width = if (gearFocused) 1.5.dp else 1.dp,
+                    color = if (gearFocused) TvColors.AccentCyan else Color.White.copy(alpha = 0.16f),
+                    shape = RoundedCornerShape(10.dp)
+                )
+                .onFocusChanged { gearFocused = it.isFocused }
+                .focusable()
+                .clickable(onClick = onOpenDeviceSettings),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.Settings,
+                contentDescription = "Cihaz Ayarları",
+                tint = Color.White.copy(alpha = 0.92f),
+                modifier = Modifier.size(if (compact) 18.dp else 20.dp)
             )
         }
     }
