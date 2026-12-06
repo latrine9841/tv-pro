@@ -3,6 +3,7 @@ package com.tvhelper.app
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.os.Bundle
+import android.os.Looper
 import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -46,6 +47,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.tvhelper.app.player.warmUpWebViewEngine
 import com.tvhelper.app.ui.AppScreen
 import com.tvhelper.app.ui.DashboardScreen
 import com.tvhelper.app.ui.EpgGuideScreen
@@ -76,6 +78,11 @@ class MainActivity : ComponentActivity() {
 
         if (intent?.getBooleanExtra(EXTRA_OPEN_DASHBOARD, false) == true) {
             viewModel.openDashboard()
+        }
+
+        Looper.myQueue().addIdleHandler {
+            warmUpWebViewEngine(this@MainActivity)
+            false
         }
 
         setContent {

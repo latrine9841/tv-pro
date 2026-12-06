@@ -1,6 +1,8 @@
 package com.tvhelper.app.player
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
@@ -10,11 +12,17 @@ import com.tvhelper.app.data.M3uParser
 import com.tvhelper.app.model.Channel
 import com.tvhelper.app.model.StreamType
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import okhttp3.ConnectionPool
+import okhttp3.Dispatcher
+import okhttp3.Dns
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.net.InetAddress
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
@@ -69,11 +77,39 @@ object StreamResolver {
         chain.proceed(builder.build())
     }
 
+    private data class CachedDnsEntry(
+        val addresses: List<InetAddress>,
+        val expiresAtMs: Long
+    )
+
+    private val dnsCache = ConcurrentHashMap<String, CachedDnsEntry>()
+    private val DNS_TTL_MS = TimeUnit.MINUTES.toMillis(5)
+
+    private val cachedDns = object : Dns {
+        override fun lookup(hostname: String): List<InetAddress> {
+            val now = System.currentTimeMillis()
+            val cached = dnsCache[hostname]
+            if (cached != null && now < cached.expiresAtMs && cached.addresses.isNotEmpty()) {
+                return cached.addresses
+            }
+            val resolved = Dns.SYSTEM.lookup(hostname)
+            if (resolved.isNotEmpty()) {
+                dnsCache[hostname] = CachedDnsEntry(resolved, now + DNS_TTL_MS)
+            }
+            return resolved
+        }
+    }
+
     val sharedClient: OkHttpClient = OkHttpClient.Builder()
-        .connectionPool(ConnectionPool(12, 5, TimeUnit.MINUTES))
+        .dispatcher(Dispatcher().apply {
+            maxRequests = 64
+            maxRequestsPerHost = 12
+        })
+        .dns(cachedDns)
+        .connectionPool(ConnectionPool(16, 5, TimeUnit.MINUTES))
         .addInterceptor(refererInterceptor)
-        .connectTimeout(7, TimeUnit.SECONDS)
-        .readTimeout(10, TimeUnit.SECONDS)
+        .connectTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(8, TimeUnit.SECONDS)
         .followRedirects(true)
         .build()
 
@@ -160,6 +196,7 @@ object StreamResolver {
                     }
                 }
                 StreamType.HLS -> {
+                    // Warm DNS/TLS sockets only — never cache .m3u8 responses to avoid live loop bugs
                     val req = Request.Builder().url(src.url).build()
                     sharedClient.newCall(req).execute().use { resp ->
                         val body = resp.body?.string().orEmpty()
@@ -169,13 +206,24 @@ object StreamResolver {
                         if (subPath != null) {
                             val subUrl = if (subPath.startsWith("http")) subPath
                             else src.url.substringBeforeLast("/") + "/" + subPath.trimStart('/')
-                            sharedClient.newCall(Request.Builder().url(subUrl).build()).execute().close()
+                            sharedClient.newCall(Request.Builder().url(subUrl).head().build()).execute().close()
                         }
                     }
                 }
                 StreamType.WEB_PAGE -> Unit
             }
         } catch (_: Exception) {
+        }
+    }
+
+    fun isUnmeteredNetwork(context: Context): Boolean {
+        return try {
+            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return true
+            val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return true
+            !caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+        } catch (_: Exception) {
+            true
         }
     }
 
@@ -189,6 +237,24 @@ object StreamResolver {
         val backup = sources.getOrNull(sourceIndex + 1)
         if (backup != null) {
             prewarmSingleSource(backup)
+        }
+    }
+
+    /**
+     * Pre-warms multiple adjacent/recent channels concurrently on Dispatchers.IO.
+     */
+    suspend fun prewarmChannelsParallel(
+        channels: List<Channel>,
+        preferredSources: Map<String, Int>
+    ) = withContext(Dispatchers.IO) {
+        if (channels.isEmpty()) return@withContext
+        coroutineScope {
+            channels.map { ch ->
+                async {
+                    val srcIdx = preferredSources[ch.id] ?: 0
+                    prewarmChannel(ch, srcIdx)
+                }
+            }.awaitAll()
         }
     }
 

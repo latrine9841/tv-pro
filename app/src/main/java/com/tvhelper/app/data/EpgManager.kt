@@ -4,26 +4,31 @@ import android.content.Context
 import android.util.Xml
 import com.tvhelper.app.model.ChannelEpgInfo
 import com.tvhelper.app.model.EpgProgram
+import com.tvhelper.app.player.StreamResolver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.xmlpull.v1.XmlPullParser
 import java.io.File
 import java.io.InputStream
-import java.text.SimpleDateFormat
+import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
 
 class EpgManager(private val context: Context? = null) {
 
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(12, TimeUnit.SECONDS)
-        .readTimeout(25, TimeUnit.SECONDS)
-        .build()
+    companion object {
+        private val NORMALIZE_REGEX = Regex("[^a-z0-9]")
+        private val TR_LOCALE = Locale("tr", "TR")
+    }
+
+    private val client get() = StreamResolver.sharedClient
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -149,14 +154,14 @@ class EpgManager(private val context: Context? = null) {
     }
 
     private fun normalizeKey(raw: String): String {
-        val tr = raw.lowercase(Locale("tr", "TR"))
+        val tr = raw.lowercase(TR_LOCALE)
             .replace('ç', 'c')
             .replace('ğ', 'g')
             .replace('ı', 'i')
             .replace('ö', 'o')
             .replace('ş', 's')
             .replace('ü', 'u')
-            .replace("[^a-z0-9]".toRegex(), "")
+            .replace(NORMALIZE_REGEX, "")
         return tr
             .removeSuffix("fhd")
             .removeSuffix("uhd")
@@ -233,18 +238,48 @@ class EpgManager(private val context: Context? = null) {
         return map
     }
 
+    private fun parseDigits(s: String, start: Int, len: Int): Int {
+        var v = 0
+        for (i in start until start + len) {
+            val d = s[i] - '0'
+            if (d !in 0..9) return -1
+            v = v * 10 + d
+        }
+        return v
+    }
+
     private fun parseXmlTvDate(raw: String?): Long {
         if (raw.isNullOrBlank()) return 0L
-        val cleaned = raw.trim()
-        val formats = listOf("yyyyMMddHHmmss Z", "yyyyMMddHHmmss")
-        for (fmt in formats) {
-            try {
-                val sdf = SimpleDateFormat(fmt, Locale.US)
-                val date = sdf.parse(cleaned)
-                if (date != null) return date.time
-            } catch (_: Exception) {
+        val s = raw.trim()
+        if (s.length < 14) return 0L
+        return try {
+            val year = parseDigits(s, 0, 4)
+            val month = parseDigits(s, 4, 2)
+            val day = parseDigits(s, 6, 2)
+            val hour = parseDigits(s, 8, 2)
+            val min = parseDigits(s, 10, 2)
+            val sec = parseDigits(s, 12, 2)
+            if (year < 0 || month !in 1..12 || day !in 1..31 || hour !in 0..23 || min !in 0..59 || sec !in 0..59) {
+                return 0L
             }
+            val tzIdx = s.indexOfFirst { it == '+' || it == '-' }
+            if (tzIdx >= 14 && tzIdx + 5 <= s.length) {
+                val sign = if (s[tzIdx] == '-') -1 else 1
+                val offH = parseDigits(s, tzIdx + 1, 2)
+                val offM = parseDigits(s, tzIdx + 3, 2)
+                if (offH in 0..18 && offM in 0..59) {
+                    val offset = ZoneOffset.ofHoursMinutes(sign * offH, sign * offM)
+                    return OffsetDateTime.of(year, month, day, hour, min, sec, 0, offset)
+                        .toInstant()
+                        .toEpochMilli()
+                }
+            }
+            LocalDateTime.of(year, month, day, hour, min, sec)
+                .atZone(ZoneId.systemDefault())
+                .toInstant()
+                .toEpochMilli()
+        } catch (_: Exception) {
+            0L
         }
-        return 0L
     }
 }
