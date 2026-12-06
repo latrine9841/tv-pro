@@ -39,6 +39,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.automirrored.filled.EventNote
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Home
@@ -83,6 +84,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.material.icons.automirrored.filled.EventNote
 import androidx.compose.material.icons.filled.Close
 import com.tvhelper.app.model.Channel
 import com.tvhelper.app.model.ChannelEpgInfo
@@ -119,6 +121,7 @@ fun PlayerScreen(
     onOpenQuickControls: () -> Unit = {},
     onTapScreen: () -> Unit = {},
     onDismissQuickControls: () -> Unit = {},
+    onOpenEpgGuide: () -> Unit = {},
     onOpenDashboard: () -> Unit
 ) {
     val channel = state.currentChannel
@@ -277,6 +280,7 @@ fun PlayerScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 FocusablePillButton("Kanallar", Icons.Default.List, onClick = onOpenChannelDrawer)
+                FocusablePillButton("Yayın Akışı", Icons.AutoMirrored.Filled.EventNote, onClick = onOpenEpgGuide)
                 FocusablePillButton("Önceki", Icons.Default.SkipPrevious, onClick = onPrevChannel)
                 FocusablePillButton("Sonraki", Icons.Default.SkipNext, onClick = onNextChannel)
                 FocusablePillButton("Ayarlar", Icons.Default.Tune, onClick = onOpenQuickControls)
@@ -321,6 +325,10 @@ fun PlayerScreen(
                 onCycleAspectRatio = onCycleAspectRatio,
                 onToggleYoutubeInteractive = onToggleYoutubeInteractive,
                 onToggleFavorite = { onToggleFavorite(channel) },
+                onOpenEpgGuide = {
+                    onDismissQuickControls()
+                    onOpenEpgGuide()
+                },
                 onOpenDashboard = {
                     onDismissQuickControls()
                     onOpenDashboard()
@@ -344,6 +352,7 @@ private fun QuickControlsDialog(
     onCycleAspectRatio: () -> Unit,
     onToggleYoutubeInteractive: () -> Unit,
     onToggleFavorite: () -> Unit,
+    onOpenEpgGuide: () -> Unit,
     onOpenDashboard: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -500,6 +509,12 @@ private fun QuickControlsDialog(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
+                FocusablePillButton(
+                    text = "Yayın Akışı Rehberi",
+                    icon = Icons.AutoMirrored.Filled.EventNote,
+                    onClick = onOpenEpgGuide,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 FocusablePillButton(
                     text = "Ana Ekran (Launcher)",
                     icon = Icons.Default.Home,
@@ -765,6 +780,7 @@ private fun ChannelGuideDrawer(
     onOpenQuickControls: () -> Unit = {},
     onTapScreen: () -> Unit = {},
     onDismissQuickControls: () -> Unit = {},
+    onOpenEpgGuide: () -> Unit = {},
     onOpenDashboard: () -> Unit
 ) {
     val activeItemFocus = remember { FocusRequester() }

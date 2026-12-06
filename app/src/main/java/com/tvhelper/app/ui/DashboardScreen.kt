@@ -40,6 +40,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.automirrored.filled.EventNote
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LiveTv
@@ -99,6 +100,7 @@ fun DashboardScreen(
     onLaunchApp: (String) -> Unit,
     onLongPressApp: (InstalledAppInfo) -> Unit,
     onReturnToPlayer: () -> Unit,
+    onOpenEpgGuide: () -> Unit,
     onOpenSettings: () -> Unit,
     onDismissContextMenu: () -> Unit,
     onPinApp: (String) -> Unit,
@@ -250,6 +252,7 @@ fun DashboardScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             FocusablePillButton("Canlı TV", Icons.Default.LiveTv, onClick = onReturnToPlayer)
+                            FocusablePillButton("Yayın Akışı", Icons.AutoMirrored.Filled.EventNote, onClick = onOpenEpgGuide)
                             FocusablePillButton(
                                 text = if (editMode) "Düzenle: AÇIK" else "Düzenle",
                                 icon = Icons.Default.Edit,
@@ -293,6 +296,7 @@ fun DashboardScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             FocusablePillButton("Canlı TV", Icons.Default.LiveTv, onClick = onReturnToPlayer)
+                            FocusablePillButton("Yayın Akışı", Icons.AutoMirrored.Filled.EventNote, onClick = onOpenEpgGuide)
                             FocusablePillButton(
                                 text = if (editMode) "Düzenle: AÇIK" else "Düzenle",
                                 icon = Icons.Default.Edit,
