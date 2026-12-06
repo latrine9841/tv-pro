@@ -88,7 +88,6 @@ object DefaultChannels {
             logoUrl = "$LOGO_CDN/now-tr.png",
             epgId = "NOW.tr",
             sources = listOf(
-                StreamSource("https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv.m3u8", StreamType.HLS, "HLS"),
                 StreamSource("https://www.nowtv.com.tr/canli-yayin", StreamType.WEB_PAGE, "Resmi Web TV")
             )
         ),
