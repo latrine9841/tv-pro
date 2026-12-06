@@ -251,6 +251,17 @@ private fun SmartYouTubeLivePlayer(
     }
 }
 
+private fun buildLiveMediaItem(url: String): MediaItem =
+    MediaItem.Builder()
+        .setUri(url)
+        .setLiveConfiguration(
+            MediaItem.LiveConfiguration.Builder()
+                .setMinPlaybackSpeed(0.96f)
+                .setMaxPlaybackSpeed(1.04f)
+                .build()
+        )
+        .build()
+
 @OptIn(UnstableApi::class)
 @Composable
 private fun HlsExoPlayerView(
@@ -267,12 +278,14 @@ private fun HlsExoPlayerView(
 ) {
     val context = LocalContext.current
     var isBuffering by remember(url) { mutableStateOf(true) }
+    var hasPlayedOnce by remember(url) { mutableStateOf(false) }
 
     val trackSelector = remember(context) { DefaultTrackSelector(context) }
 
     val exoPlayer = remember(context, trackSelector) {
         val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(5_000, 20_000, 550, 2_000)
+            .setBufferDurationsMs(9_000, 30_000, 550, 2_000)
+            .setBackBuffer(4_000, true)
             .setPrioritizeTimeOverSizeThresholds(true)
             .build()
 
@@ -291,11 +304,23 @@ private fun HlsExoPlayerView(
             }
     }
 
-    // Watchdog: if HLS stalls in buffering for >8s continuously, trigger backup failover
+    // Watchdog:
+    // - Initial open: failover after 9s if stream never starts
+    // - Mid-stream rebuffer: silently retry/re-prepare same HLS at 8s, failover only at ~16s
     LaunchedEffect(isBuffering, url) {
         if (isBuffering) {
-            delay(8_000)
-            onError("Yayın yanıt vermiyor")
+            if (!hasPlayedOnce) {
+                delay(9_000)
+                onError("Yayın yanıt vermiyor")
+            } else {
+                delay(8_000)
+                // Silent same-HLS reconnect attempt before giving up to backup
+                exoPlayer.setMediaItem(buildLiveMediaItem(url))
+                exoPlayer.prepare()
+                exoPlayer.playWhenReady = true
+                delay(8_000)
+                onError("Yayın yanıt vermiyor")
+            }
         }
     }
 
@@ -356,6 +381,7 @@ private fun HlsExoPlayerView(
                     }
                     Player.STATE_READY -> {
                         isBuffering = false
+                        hasPlayedOnce = true
                         onPlaying()
                     }
                     Player.STATE_ENDED -> {
@@ -399,7 +425,7 @@ private fun HlsExoPlayerView(
             }
         }
         exoPlayer.addListener(listener)
-        exoPlayer.setMediaItem(MediaItem.fromUri(url))
+        exoPlayer.setMediaItem(buildLiveMediaItem(url))
         exoPlayer.prepare()
         exoPlayer.playWhenReady = true
 
