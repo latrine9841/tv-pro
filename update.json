@@ -1,6 +1,6 @@
 {
-  "versionCode": 40,
-  "versionName": "2.7.0",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.0/TV-PRO.apk",
-  "releaseNotes": "• Ana ekrana TV'de 5 sütunlu, Mobilde 2 sütunlu sıralı Tüm Kanallar ızgarası eklendi\n• Ayrı Favori Kanallar satırı kaldırılıp favoriler altın yıldız rozetiyle Tüm Kanallar içine taşındı\n• Kanal kartlarına canlı yayın akışı (EPG) ve ilerleme çubuğu eklendi"
+  "versionCode": 41,
+  "versionName": "2.7.1",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.1/TV-PRO.apk",
+  "releaseNotes": "• Yayını sona eren Beyaz TV listeden ve kayıtlı kanallardan kaldırıldı\n• NOW için çalışmayan kaynak kaldırılarak uyarlanabilir HLS + Resmi Web TV eklendi\n• ATV ve TRT Spor'daki ölü yedek HLS bağlantıları temizlendi (ATV için Resmi Web TV yedeği eklendi)"
 }
