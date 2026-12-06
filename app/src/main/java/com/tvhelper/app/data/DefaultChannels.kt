@@ -396,6 +396,7 @@ object DefaultChannels {
             epgId = "ASpor.tr",
             sources = listOf(
                 StreamSource("https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/aspor/aspor.m3u8", StreamType.HLS, "1080p HLS"),
+                StreamSource("https://www.aspor.com.tr/video/canli-yayin", StreamType.WEB_PAGE, "Resmi Web TV"),
                 StreamSource("https://www.youtube.com/@aspor/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             )
         ),
