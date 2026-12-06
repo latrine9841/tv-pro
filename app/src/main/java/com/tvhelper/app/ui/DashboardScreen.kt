@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SettingsEthernet
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
@@ -254,7 +255,7 @@ fun DashboardScreen(
                                 icon = Icons.Default.Edit,
                                 onClick = { editMode = !editMode }
                             )
-                            FocusablePillButton("Ayarlar", Icons.Default.Settings, onClick = onOpenSettings)
+                            FocusablePillButton("Uygulama Ayarları", Icons.Default.Tune, onClick = onOpenSettings)
                         }
                     }
                 } else {
@@ -297,7 +298,7 @@ fun DashboardScreen(
                                 icon = Icons.Default.Edit,
                                 onClick = { editMode = !editMode }
                             )
-                            FocusablePillButton("Ayarlar", Icons.Default.Settings, onClick = onOpenSettings)
+                            FocusablePillButton("Uygulama Ayarları", Icons.Default.Tune, onClick = onOpenSettings)
                             Spacer(Modifier.width(6.dp))
                             SystemStatusCluster(
                                 clockText = clockText,
@@ -505,9 +506,8 @@ private fun SystemStatusCluster(
         )
 
         var gearFocused by remember { mutableStateOf(false) }
-        Box(
+        Column(
             modifier = Modifier
-                .size(if (compact) 34.dp else 38.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(if (gearFocused) Color.White.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.08f))
                 .border(
@@ -517,14 +517,22 @@ private fun SystemStatusCluster(
                 )
                 .onFocusChanged { gearFocused = it.isFocused }
                 .focusable()
-                .clickable(onClick = onOpenDeviceSettings),
-            contentAlignment = Alignment.Center
+                .clickable(onClick = onOpenDeviceSettings)
+                .padding(horizontal = if (compact) 7.dp else 9.dp, vertical = if (compact) 4.dp else 5.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
                 imageVector = Icons.Default.Settings,
-                contentDescription = "Cihaz Ayarları",
+                contentDescription = "Sistem Ayarları",
                 tint = Color.White.copy(alpha = 0.92f),
-                modifier = Modifier.size(if (compact) 18.dp else 20.dp)
+                modifier = Modifier.size(if (compact) 16.dp else 18.dp)
+            )
+            Text(
+                text = "Sistem",
+                color = Color.White.copy(alpha = 0.78f),
+                fontSize = if (compact) 8.sp else 9.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
             )
         }
     }
