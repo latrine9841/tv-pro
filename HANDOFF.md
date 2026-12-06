@@ -1,6 +1,6 @@
-# TV PRO — Proje Devir ve Bağlam Dosyası / Project Handoff (`v2.6.9`)
+# TV PRO — Proje Devir ve Bağlam Dosyası / Project Handoff (`v2.7.0`)
 
-> **Yeni Sohbet Talimatı / New Chat Instruction:** Herhangi bir değişiklik yapmadan önce bu dosyayı oku. Aşağıdaki tüm bilgiler `v2.6.9` (`versionCode = 39`) itibarıyla doğrulanmış proje durumudur.
+> **Yeni Sohbet Talimatı / New Chat Instruction:** Herhangi bir değişiklik yapmadan önce bu dosyayı oku. Aşağıdaki tüm bilgiler `v2.7.0` (`versionCode = 40`) itibarıyla doğrulanmış proje durumudur.
 
 ---
 
@@ -28,9 +28,9 @@
 - **ADB Kuralı:** Kullanıcı açıkça istemedikçe TV cihazlarına `adb` ile bağlanma.
 
 ### 2. Mevcut Kararlı Sürüm & Geri Dönüş (Backup)
-- **Sürüm:** `2.6.9` (`versionCode = 39`), `main` dalında commit `86ff826`.
+- **Sürüm:** `2.7.0` (`versionCode = 40`), `main` dalında.
 - **Kalıcı Yedek Dalı (Rollback Branch):** `backup/v2.6.7-stable` (GitHub `origin` üzerinde `7cc7a5d` noktasında saklı).
-- **GitHub Release:** https://github.com/latrine9841/tv-pro/releases/tag/v2.6.9 (`TV-PRO.apk` ve `TV-PRO-Mobil.apk`).
+- **GitHub Release:** https://github.com/latrine9841/tv-pro/releases/tag/v2.7.0 (`TV-PRO.apk` ve `TV-PRO-Mobil.apk`).
 - **Geri Dönüş Yöntemi:** İleride yeni bir özellik sistemi bozarsa `backup/v2.6.7-stable` dalına geçip sadece `versionCode` değerini +1 artırarak derleyip OTA yayınlamak yeterlidir; böylece TV'deki hiçbir ayar/kanal silinmez.
 
 ### 3. Mimari ve Önemli Kararlar
@@ -48,6 +48,7 @@
   - `Models.kt` içindeki Compose UI veri sınıfları (`StreamSource`, `Channel`, `EpgProgram`, `ChannelEpgInfo`, `EpgReminder`, `AppSettings`, `InstalledAppInfo`) `@Immutable` ile işaretlenmiştir.
 - **TV ve Mobil Arayüz (`DashboardScreen.kt`, `SettingsScreen.kt`, `PlayerScreen.kt`, `MainActivity.kt`):**
   - Ana Ekran sağ üst bar: `"Uygulama Ayarları"` (`Tune` ikonu) → TV PRO ayarları; saat solunda canlı Wi-Fi/Ethernet durumu (`"Bağlı"` / `"Bağlı değil"`, basınca Ağ Ayarları); saat sağında `"Sistem"` çarkı → cihaz ayarları.
+  - Ana Ekran kanal listesi (`v2.7.0`): Kafa karıştıran ayrı `"Favori Kanallar"` satırı kaldırıldı. Yerine TV'de **5 sütunlu**, Mobilde **2 sütunlu** sıralı `"Tüm Kanallar"` ızgarası (`ChannelGridCard`) eklendi; kanallar `#1, #2, #3...` kanal sırasıyla gösterilir, favoriler altın yıldız rozetiyle işaretlenir ve her kartta canlı EPG yayın adı ile ilerleme çubuğu yer alır.
   - TV Ayarlar ekranı `BackHandler`, `KEYCODE_ESCAPE`, ilk odak `"Geri"` ve `Sol yön tuşu` (`left = backButtonFocus`) ile kolayca kapanır. `QuickControlsDialog` TV'de `Back` / `Escape` / `Sol yön` ile kapanır.
   - Mobilde (`BuildConfig.IS_MOBILE`): dikey uyumlu Ana Ekran ve Ayarlar, oynatıcıya girince otomatik yatay mod (`SENSOR_LANDSCAPE`), video üstü dokunma katmanı (4.5sn sonra gizlenen kontroller) ve kompakt alt bilgi çubuğu aktiftir.
 - **Yayın Akışı Rehberi (`EpgManager.kt`, `EpgGuideScreen.kt`, `TvViewModel.kt`):**
@@ -66,7 +67,7 @@
 
 ## 🇬🇧 ENGLISH TECHNICAL SUMMARY (For AI Agent Reference)
 
-- **Workspace:** `/Users/efe/Documents/projects/tvHelper` | **Release:** `v2.6.9` (`versionCode = 39`, commit `86ff826`, backup branch `backup/v2.6.7-stable`).
+- **Workspace:** `/Users/efe/Documents/projects/tvHelper` | **Release:** `v2.7.0` (`versionCode = 40`, backup branch `backup/v2.6.7-stable`).
 - **Core Files:**
   - [Models.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/model/Models.kt): `@Immutable` UI models, `StreamType { HLS, YOUTUBE_LIVE, WEB_PAGE }`, `AppSettings`.
   - [DefaultChannels.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/data/DefaultChannels.kt) & [ChannelRepository.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/data/ChannelRepository.kt): `cnnturk` has `1080p HLS`, `Resmi Web TV` (`WEB_PAGE`), and `YouTube Yedek` (`YOUTUBE_LIVE`).
@@ -74,4 +75,4 @@
   - [DualEnginePlayer.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/player/DualEnginePlayer.kt): `HlsExoPlayerView` (`DefaultLoadControl(5_000, 20_000, 550, 2_000)` + `setPrioritizeTimeOverSizeThresholds(true)` + 8s buffering watchdog), `OfficialWebChannelPlayer` (ad-blocking `shouldInterceptRequest` + `onShowCustomView` fullscreen), `OfficialYouTubeIframePlayer` (`m.youtube.com/watch` + `onShowCustomView` + `MotionEvent` `tapAt`), `warmUpWebViewEngine` idle Chromium warm-up, and 3500ms safety-only loading fallback.
   - [YouTubeLoginDialog.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/ui/YouTubeLoginDialog.kt), [WebAdminServer.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/server/WebAdminServer.kt), [index.html](file:///Users/efe/Documents/projects/tvHelper/app/src/main/assets/webpanel/index.html): Classic Google Login + `RemoteTextBus` phone keyboard bridge (`/api/remote` `"text"`).
   - [EpgManager.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/data/EpgManager.kt), [EpgGuideScreen.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/ui/EpgGuideScreen.kt): Disk-cached XMLTV (`epg_cache.json`), zero-allocation `parseXmlTvDate`, shared `StreamResolver.sharedClient`, Turkish channel key normalization, TV 2D time-grid / Mobile portrait guide, and in-app `EpgReminder` alerts.
-  - [TvViewModel.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/ui/TvViewModel.kt), [DashboardScreen.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/ui/DashboardScreen.kt), [SettingsScreen.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/ui/SettingsScreen.kt), [PlayerScreen.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/ui/PlayerScreen.kt), [MainActivity.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/MainActivity.kt): Async `Dispatchers.IO` startup (`loadInitialData`, `startWebServer`), `prewarmJob` cancellation on zap, `IdleHandler` WebView warm-up, `SystemStatusCluster`, TV D-pad `BackHandler`/`focusProperties` fixes, and `BuildConfig.IS_MOBILE` portrait + auto-landscape player + touch overlay.
+  - [TvViewModel.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/ui/TvViewModel.kt), [DashboardScreen.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/ui/DashboardScreen.kt), [SettingsScreen.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/ui/SettingsScreen.kt), [PlayerScreen.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/ui/PlayerScreen.kt), [MainActivity.kt](file:///Users/efe/Documents/projects/tvHelper/app/src/main/java/com/tvhelper/app/MainActivity.kt): Async `Dispatchers.IO` startup (`loadInitialData`, `startWebServer`), `prewarmJob` cancellation on zap, `IdleHandler` WebView warm-up, `SystemStatusCluster`, TV D-pad `BackHandler`/`focusProperties` fixes, sequential `"Tüm Kanallar"` grid (`ChannelGridCard` with 5 cols TV / 2 cols Mobile, gold star badge for favorites, live EPG title + progress bar, separate `"Favori Kanallar"` row removed), and `BuildConfig.IS_MOBILE` portrait + auto-landscape player + touch overlay.

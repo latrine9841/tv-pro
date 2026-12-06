@@ -1,6 +1,6 @@
 {
-  "versionCode": 39,
-  "versionName": "2.6.9",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.6.9/TV-PRO.apk",
-  "releaseNotes": "• Kanal açılma ve zap hızı optimizasyonu (550ms hızlı HLS tamponu, bellek içi DNS önbelleği ve paralel ön-ısıtma)\n• YouTube Canlı ve Resmi Web TV açılış hızı artırıldı (yapay bekleme kaldırıldı, Chromium motoru boşta ısıtıldı)\n• Sıfır-tahsisli EPG ayrıştırıcı ve Main Thread blokajlarının kaldırılmasıyla daha akıcı açılış ve arayüz"
+  "versionCode": 40,
+  "versionName": "2.7.0",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.0/TV-PRO.apk",
+  "releaseNotes": "• Ana ekrana TV'de 5 sütunlu, Mobilde 2 sütunlu sıralı Tüm Kanallar ızgarası eklendi\n• Ayrı Favori Kanallar satırı kaldırılıp favoriler altın yıldız rozetiyle Tüm Kanallar içine taşındı\n• Kanal kartlarına canlı yayın akışı (EPG) ve ilerleme çubuğu eklendi"
 }
