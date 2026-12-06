@@ -1,6 +1,6 @@
 {
-  "versionCode": 42,
-  "versionName": "2.7.2",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.2/TV-PRO.apk",
-  "releaseNotes": "• Yayın ortası anlık takılmalarda hemen yedeğe atmak yerine önce aynı HLS akışı sessizce yeniden bağlanır (~16 sn koruma)\n• HLS tampon payı (9-30 sn) ve canlı kenar hız uyarlaması (LiveConfiguration) ile kesintisiz oynatma güçlendirildi\n• OkHttp HTTP/2 keep-alive (pingInterval 20 sn) ve 10 sn okuma zaman aşımı ile Wi-Fi bağlantısı kararlılaştırıldı"
+  "versionCode": 43,
+  "versionName": "2.7.3",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.3/TV-PRO.apk",
+  "releaseNotes": "• A Spor için Resmi Web TV (aspor.com.tr/video/canli-yayin) yedek kaynağı eklendi"
 }
