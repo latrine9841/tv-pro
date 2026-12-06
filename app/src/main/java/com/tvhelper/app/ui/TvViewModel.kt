@@ -13,6 +13,8 @@ import com.tvhelper.app.data.EpgManager
 import com.tvhelper.app.model.AppSettings
 import com.tvhelper.app.model.Channel
 import com.tvhelper.app.model.ChannelEpgInfo
+import com.tvhelper.app.model.EpgProgram
+import com.tvhelper.app.model.EpgReminder
 import com.tvhelper.app.model.InstalledAppInfo
 import com.tvhelper.app.model.OtaUpdateInfo
 import com.tvhelper.app.model.RemoteCommand
@@ -36,7 +38,8 @@ import kotlinx.coroutines.launch
 enum class AppScreen {
     PLAYER,
     DASHBOARD,
-    SETTINGS
+    SETTINGS,
+    EPG_GUIDE
 }
 
 sealed class ContextMenuTarget {
@@ -74,6 +77,9 @@ data class TvUiState(
     val numberBuffer: String = "",
     val epgTick: Int = 0,
     val epgLoading: Boolean = false,
+    val epgReturnScreen: AppScreen = AppScreen.DASHBOARD,
+    val reminders: List<EpgReminder> = emptyList(),
+    val dueReminder: EpgReminder? = null,
     val webPanelUrl: String = "",
     val qrBitmap: Bitmap? = null,
     val toastMessage: String? = null,
@@ -92,7 +98,7 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
 
     private val channelRepo = ChannelRepository(application)
     val appsRepo = AppsRepository(application)
-    private val epgManager = EpgManager()
+    private val epgManager = EpgManager(application)
     private val otaUpdater = OtaUpdater(application)
     private val cloudSyncManager = CloudSyncManager(channelRepo)
 
@@ -107,7 +113,13 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
     init {
         loadInitialData()
         startWebServer()
-        refreshEpg()
+        viewModelScope.launch {
+            if (epgManager.loadCache()) {
+                _uiState.update { it.copy(epgTick = it.epgTick + 1) }
+            }
+            refreshEpg(silent = true)
+        }
+        startReminderWatcher()
         runStartupCloudSyncAndOtaCheck()
     }
 
@@ -810,12 +822,94 @@ class TvViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(settings = next) }
     }
 
-    fun refreshEpg() {
+    fun refreshEpg(silent: Boolean = false) {
         viewModelScope.launch {
             _uiState.update { it.copy(epgLoading = true) }
             val ok = epgManager.refresh(_uiState.value.settings.epgUrl)
             _uiState.update { it.copy(epgLoading = false, epgTick = it.epgTick + 1) }
-            if (ok) showToast("Yayın akışı (EPG) güncellendi")
+            if (ok && !silent) showToast("Yayın akışı (EPG) güncellendi")
+        }
+    }
+
+    fun openEpgGuide() {
+        val current = _uiState.value.screen
+        val ret = if (current == AppScreen.EPG_GUIDE) _uiState.value.epgReturnScreen else current
+        _uiState.update {
+            it.copy(
+                screen = AppScreen.EPG_GUIDE,
+                epgReturnScreen = ret,
+                showChannelDrawer = false,
+                showQuickControls = false
+            )
+        }
+    }
+
+    fun closeEpgGuide() {
+        val ret = _uiState.value.epgReturnScreen
+        val target = if (ret == AppScreen.PLAYER && _uiState.value.currentChannel == null) {
+            AppScreen.DASHBOARD
+        } else if (ret == AppScreen.EPG_GUIDE) {
+            AppScreen.DASHBOARD
+        } else {
+            ret
+        }
+        _uiState.update { it.copy(screen = target) }
+    }
+
+    fun getProgramsFor(channel: Channel): List<EpgProgram> {
+        return epgManager.getProgramsFor(channel.epgId, channel.name)
+    }
+
+    fun toggleReminder(channel: Channel, program: EpgProgram) {
+        val exists = _uiState.value.reminders.any {
+            it.channelId == channel.id && it.startTimeMs == program.startTimeMs
+        }
+        val nextList = if (exists) {
+            _uiState.value.reminders.filterNot {
+                it.channelId == channel.id && it.startTimeMs == program.startTimeMs
+            }
+        } else {
+            _uiState.value.reminders + EpgReminder(
+                channelId = channel.id,
+                channelName = channel.name,
+                programTitle = program.title,
+                startTimeMs = program.startTimeMs
+            )
+        }
+        _uiState.update { it.copy(reminders = nextList) }
+        showToast(if (exists) "Hatırlatıcı kaldırıldı" else "Hatırlatıcı kuruldu: ${program.title}")
+    }
+
+    fun dismissDueReminder() {
+        _uiState.update { it.copy(dueReminder = null) }
+    }
+
+    fun acceptDueReminder() {
+        val due = _uiState.value.dueReminder ?: return
+        _uiState.update { it.copy(dueReminder = null) }
+        val ch = _uiState.value.channels.firstOrNull { it.id == due.channelId }
+        if (ch != null) playChannel(ch)
+    }
+
+    private fun startReminderWatcher() {
+        viewModelScope.launch {
+            while (true) {
+                delay(15_000)
+                val now = System.currentTimeMillis()
+                val list = _uiState.value.reminders
+                if (list.isEmpty()) continue
+                val due = list.firstOrNull { it.startTimeMs <= now + 30_000L }
+                if (due != null) {
+                    _uiState.update {
+                        it.copy(
+                            reminders = it.reminders.filterNot { r ->
+                                r.channelId == due.channelId && r.startTimeMs == due.startTimeMs
+                            },
+                            dueReminder = due
+                        )
+                    }
+                }
+            }
         }
     }
 

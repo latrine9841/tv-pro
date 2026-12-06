@@ -48,6 +48,13 @@ data class ChannelEpgInfo(
     val next: EpgProgram? = null
 )
 
+data class EpgReminder(
+    val channelId: String,
+    val channelName: String,
+    val programTitle: String,
+    val startTimeMs: Long
+)
+
 @Serializable
 data class AppSettings(
     val autoStartOnBoot: Boolean = false,

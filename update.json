@@ -1,6 +1,6 @@
 {
-  "versionCode": 37,
-  "versionName": "2.6.7",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.6.7/TV-PRO.apk",
-  "releaseNotes": "• Ana Ekran üst barda 'Uygulama Ayarları' (Tune ikonu) ve saatin sağındaki 'Sistem' (Cihaz Ayarları çarkı) net şekilde ayrıldı"
+  "versionCode": 38,
+  "versionName": "2.6.8",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.6.8/TV-PRO.apk",
+  "releaseNotes": "• Tam ekran Yayın Akışı Rehberi (TV'de 2D zaman çizelgesi, Mobilde dikey program listesi)\n• Kategori filtreleri, program detay penceresi ve uygulama içi program hatırlatıcısı\n• EPG disk önbelleği ve akıllı Türkçe kanal adı eşleştirme"
 }

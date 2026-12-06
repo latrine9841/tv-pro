@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
@@ -46,6 +48,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.tvhelper.app.ui.AppScreen
 import com.tvhelper.app.ui.DashboardScreen
+import com.tvhelper.app.ui.EpgGuideScreen
 import com.tvhelper.app.ui.FocusablePillButton
 import com.tvhelper.app.ui.PlayerScreen
 import com.tvhelper.app.ui.SettingsScreen
@@ -114,6 +117,7 @@ class MainActivity : ComponentActivity() {
                             onOpenQuickControls = { viewModel.toggleQuickControls(true) },
                             onTapScreen = { viewModel.toggleInfoBarTemporarily() },
                             onDismissQuickControls = { viewModel.toggleQuickControls(false) },
+                            onOpenEpgGuide = { viewModel.openEpgGuide() },
                             onOpenDashboard = { viewModel.openDashboard() }
                         )
 
@@ -125,6 +129,7 @@ class MainActivity : ComponentActivity() {
                             onLaunchApp = { viewModel.launchInstalledApp(it) },
                             onLongPressApp = { viewModel.openAppContextMenu(it) },
                             onReturnToPlayer = { viewModel.openPlayer() },
+                            onOpenEpgGuide = { viewModel.openEpgGuide() },
                             onOpenSettings = { viewModel.openSettings() },
                             onDismissContextMenu = { viewModel.dismissContextMenu() },
                             onPinApp = { viewModel.togglePinApp(it) },
@@ -155,6 +160,92 @@ class MainActivity : ComponentActivity() {
                             onYoutubeSessionChanged = { viewModel.setYouTubeSignedIn(it) },
                             onShowToast = { viewModel.showToast(it) }
                         )
+
+                        AppScreen.EPG_GUIDE -> EpgGuideScreen(
+                            state = state,
+                            programsLookup = { viewModel.getProgramsFor(it) },
+                            onBack = { viewModel.closeEpgGuide() },
+                            onSelectChannel = { viewModel.playChannel(it) },
+                            onRefreshEpg = { viewModel.refreshEpg() },
+                            onToggleReminder = { ch, prog -> viewModel.toggleReminder(ch, prog) }
+                        )
+                    }
+
+                    // In-app Program Reminder Alert Dialog
+                    state.dueReminder?.let { reminder ->
+                        val openBtnFocus = remember { FocusRequester() }
+                        LaunchedEffect(reminder) {
+                            try {
+                                openBtnFocus.requestFocus()
+                            } catch (_: Exception) {
+                            }
+                        }
+                        Dialog(
+                            onDismissRequest = { viewModel.dismissDueReminder() },
+                            properties = DialogProperties(usePlatformDefaultWidth = false)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color(0xA8040710)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth(if (BuildConfig.IS_MOBILE) 0.88f else 0.44f)
+                                        .clip(RoundedCornerShape(20.dp))
+                                        .background(TvColors.Surface)
+                                        .border(1.5.dp, TvColors.Gold, RoundedCornerShape(20.dp))
+                                        .padding(24.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        androidx.compose.material3.Icon(
+                                            imageVector = Icons.Default.NotificationsActive,
+                                            contentDescription = null,
+                                            tint = TvColors.Gold
+                                        )
+                                        Text(
+                                            text = "Program Hatırlatıcısı",
+                                            color = TvColors.Gold,
+                                            fontSize = 18.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                    Text(
+                                        text = "${reminder.channelName} • ${reminder.programTitle}",
+                                        color = Color.White,
+                                        fontSize = 17.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = "Program başlamak üzere. Kanalı açmak ister misiniz?",
+                                        color = TvColors.TextSecondary,
+                                        fontSize = 13.sp
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        FocusablePillButton(
+                                            text = "Kanalı Aç",
+                                            icon = Icons.Default.PlayArrow,
+                                            onClick = { viewModel.acceptDueReminder() },
+                                            modifier = Modifier.weight(1f).focusRequester(openBtnFocus)
+                                        )
+                                        FocusablePillButton(
+                                            text = "Kapat",
+                                            icon = Icons.Default.Close,
+                                            onClick = { viewModel.dismissDueReminder() },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     // OTA Update Modal Dialog (focus strictly trapped inside Dialog!)
@@ -385,6 +476,11 @@ class MainActivity : ComponentActivity() {
             } else if (state.screen == AppScreen.SETTINGS) {
                 if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_ESCAPE) {
                     viewModel.openDashboard()
+                    return true
+                }
+            } else if (state.screen == AppScreen.EPG_GUIDE) {
+                if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_ESCAPE) {
+                    viewModel.closeEpgGuide()
                     return true
                 }
             } else if (state.screen == AppScreen.DASHBOARD) {

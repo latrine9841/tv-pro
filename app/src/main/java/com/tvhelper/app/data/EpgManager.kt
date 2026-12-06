@@ -1,32 +1,69 @@
 package com.tvhelper.app.data
 
+import android.content.Context
 import android.util.Xml
 import com.tvhelper.app.model.ChannelEpgInfo
 import com.tvhelper.app.model.EpgProgram
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.xmlpull.v1.XmlPullParser
+import java.io.File
 import java.io.InputStream
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
 
-class EpgManager {
+class EpgManager(private val context: Context? = null) {
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(12, TimeUnit.SECONDS)
         .readTimeout(25, TimeUnit.SECONDS)
         .build()
 
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = false
+    }
+
     @Volatile
     private var programsByChannel: Map<String, List<EpgProgram>> = emptyMap()
 
     @Volatile
+    private var normalizedIndex: Map<String, List<EpgProgram>> = emptyMap()
+
+    @Volatile
     var lastUpdatedMs: Long = 0L
         private set
+
+    private fun cacheFile(): File? = context?.let { File(it.filesDir, "epg_cache.json") }
+
+    suspend fun loadCache(): Boolean = withContext(Dispatchers.IO) {
+        val file = cacheFile() ?: return@withContext false
+        if (!file.exists()) return@withContext false
+        try {
+            val raw = file.readText(Charsets.UTF_8)
+            val parsed = json.decodeFromString<Map<String, List<EpgProgram>>>(raw)
+            val now = System.currentTimeMillis()
+            val minTime = now - TimeUnit.HOURS.toMillis(6)
+            val filtered = parsed.mapValues { (_, list) ->
+                list.filter { it.endTimeMs > minTime }.sortedBy { it.startTimeMs }
+            }.filterValues { it.isNotEmpty() }
+            if (filtered.isNotEmpty()) {
+                applyPrograms(filtered)
+                lastUpdatedMs = file.lastModified()
+                true
+            } else {
+                false
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
 
     suspend fun refresh(epgUrl: String): Boolean = withContext(Dispatchers.IO) {
         if (epgUrl.isBlank()) return@withContext false
@@ -45,8 +82,9 @@ class EpgManager {
                 }
                 val parsed = parseXmlTv(stream)
                 if (parsed.isNotEmpty()) {
-                    programsByChannel = parsed
+                    applyPrograms(parsed)
                     lastUpdatedMs = System.currentTimeMillis()
+                    saveCache(parsed)
                     true
                 } else {
                     false
@@ -57,16 +95,75 @@ class EpgManager {
         }
     }
 
-    fun getInfoFor(epgId: String, channelName: String): ChannelEpgInfo {
-        val now = System.currentTimeMillis()
-        val key = epgId.lowercase().trim()
-        val list = programsByChannel[key]
-            ?: programsByChannel[channelName.lowercase().replace(" ", "").trim()]
-            ?: return ChannelEpgInfo()
+    private fun saveCache(data: Map<String, List<EpgProgram>>) {
+        val file = cacheFile() ?: return
+        try {
+            file.writeText(json.encodeToString(data), Charsets.UTF_8)
+        } catch (_: Exception) {
+        }
+    }
 
+    private fun applyPrograms(data: Map<String, List<EpgProgram>>) {
+        programsByChannel = data
+        val norm = HashMap<String, List<EpgProgram>>(data.size * 2)
+        for ((k, v) in data) {
+            val base = normalizeKey(k.substringBefore("@").substringBefore("."))
+            if (base.isNotEmpty() && !norm.containsKey(base)) {
+                norm[base] = v
+            }
+            val fullNorm = normalizeKey(k)
+            if (fullNorm.isNotEmpty() && !norm.containsKey(fullNorm)) {
+                norm[fullNorm] = v
+            }
+        }
+        normalizedIndex = norm
+    }
+
+    fun getProgramsFor(epgId: String, channelName: String): List<EpgProgram> {
+        val rawId = epgId.lowercase().trim()
+        if (rawId.isNotEmpty()) {
+            programsByChannel[rawId]?.let { return it }
+            val prefix = rawId.substringBefore("@")
+            programsByChannel[prefix]?.let { return it }
+            val normId = normalizeKey(prefix.substringBefore("."))
+            if (normId.isNotEmpty()) {
+                normalizedIndex[normId]?.let { return it }
+            }
+        }
+
+        val normName = normalizeKey(channelName)
+        if (normName.isNotEmpty()) {
+            programsByChannel[normName]?.let { return it }
+            normalizedIndex[normName]?.let { return it }
+        }
+        return emptyList()
+    }
+
+    fun getInfoFor(epgId: String, channelName: String): ChannelEpgInfo {
+        val list = getProgramsFor(epgId, channelName)
+        if (list.isEmpty()) return ChannelEpgInfo()
+        val now = System.currentTimeMillis()
         val current = list.firstOrNull { it.startTimeMs <= now && it.endTimeMs > now }
         val next = list.firstOrNull { it.startTimeMs >= now }
         return ChannelEpgInfo(current = current, next = next)
+    }
+
+    private fun normalizeKey(raw: String): String {
+        val tr = raw.lowercase(Locale("tr", "TR"))
+            .replace('ç', 'c')
+            .replace('ğ', 'g')
+            .replace('ı', 'i')
+            .replace('ö', 'o')
+            .replace('ş', 's')
+            .replace('ü', 'u')
+            .replace("[^a-z0-9]".toRegex(), "")
+        return tr
+            .removeSuffix("fhd")
+            .removeSuffix("uhd")
+            .removeSuffix("hd")
+            .removeSuffix("sd")
+            .removeSuffix("turkiye")
+            .removeSuffix("canli")
     }
 
     private fun parseXmlTv(input: InputStream): Map<String, List<EpgProgram>> {
