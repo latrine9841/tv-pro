@@ -169,14 +169,90 @@ fun DualEnginePlayer(
             modifier = modifier
         )
 
-        StreamType.WEB_PAGE -> OfficialWebChannelPlayer(
+        StreamType.WEB_PAGE -> SmartWebPagePlayer(
             url = source.url,
+            aspectRatioMode = aspectRatioMode,
+            videoQualityMode = videoQualityMode,
+            pictureMode = pictureMode,
             onPlaying = { onStatusChanged(PlayerStatus.PLAYING, null) },
             onBuffering = { onStatusChanged(PlayerStatus.LOADING, null) },
             onVideoResolutionChanged = onVideoResolutionChanged,
+            onAvailableQualitiesChanged = onAvailableQualitiesChanged,
             onError = handleError,
             modifier = modifier
         )
+    }
+}
+
+@Composable
+private fun SmartWebPagePlayer(
+    url: String,
+    aspectRatioMode: AspectRatioMode,
+    videoQualityMode: String,
+    pictureMode: PictureMode,
+    onPlaying: () -> Unit,
+    onBuffering: () -> Unit,
+    onVideoResolutionChanged: (String) -> Unit,
+    onAvailableQualitiesChanged: (List<Int>) -> Unit,
+    onError: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var resolvedHls by remember(url) { mutableStateOf(StreamResolver.getCachedWebHls(url)) }
+    var useWebFallback by remember(url) { mutableStateOf(false) }
+    var isResolving by remember(url) { mutableStateOf(url.contains("nowtv.com.tr/canli-yayin") && resolvedHls == null) }
+
+    LaunchedEffect(url) {
+        if (url.contains("nowtv.com.tr/canli-yayin") && resolvedHls == null && !useWebFallback) {
+            isResolving = true
+            onBuffering()
+            val hls = StreamResolver.resolveWebPageHls(url)
+            if (hls != null) {
+                resolvedHls = hls
+            } else {
+                useWebFallback = true
+            }
+            isResolving = false
+        }
+    }
+
+    when {
+        isResolving -> {
+            Box(
+                modifier = modifier
+                    .fillMaxSize()
+                    .background(androidx.compose.ui.graphics.Color(0xFF060913)),
+                contentAlignment = Alignment.Center
+            ) {
+                LoadingIndicatorOverlay("Canlı yayın akışı alınıyor...")
+            }
+        }
+        resolvedHls != null && !useWebFallback -> {
+            HlsExoPlayerView(
+                url = resolvedHls!!,
+                aspectRatioMode = aspectRatioMode,
+                videoQualityMode = videoQualityMode,
+                pictureMode = pictureMode,
+                onPlaying = onPlaying,
+                onBuffering = onBuffering,
+                onVideoResolutionChanged = onVideoResolutionChanged,
+                onAvailableQualitiesChanged = onAvailableQualitiesChanged,
+                onError = {
+                    StreamResolver.invalidateWebHls(url)
+                    useWebFallback = true
+                },
+                modifier = modifier
+            )
+        }
+        else -> {
+            OfficialWebChannelPlayer(
+                url = url,
+                onPlaying = onPlaying,
+                onBuffering = onBuffering,
+                onVideoResolutionChanged = onVideoResolutionChanged,
+                onError = onError,
+                modifier = modifier
+            )
+        }
     }
 }
 
