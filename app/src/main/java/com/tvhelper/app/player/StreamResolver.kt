@@ -66,7 +66,7 @@ object StreamResolver {
                 url.contains("dogus.daioncdn.net") && url.contains("/tlc") -> "https://www.tlctv.com.tr/"
                 url.contains("dogus.daioncdn.net") && url.contains("/dmax") -> "https://www.dmax.com.tr/"
                 url.contains("tv8.daioncdn.net") -> "https://www.tv8.com.tr/"
-                url.contains("nowtv.daioncdn.net") -> "https://www.nowtv.com.tr/"
+                url.contains("nowtv.daioncdn.net") || url.contains("nowtv-live-ad.ercdn.net") -> "https://www.nowtv.com.tr/"
                 url.contains("dygedge.radyotvonline.net") -> "https://www.kralmuzik.com.tr/"
                 else -> null
             }
@@ -127,6 +127,39 @@ object StreamResolver {
 
     private val youtubeCache = ConcurrentHashMap<String, CachedYouTubeEntry>()
     private val CACHE_TTL_MS = TimeUnit.MINUTES.toMillis(30)
+
+    private val nowTvHlsRegex = Regex("""https://nowtv-live-ad\.ercdn\.net/nowtv/playlist\.m3u8\?[^"'\s<>]+""")
+    private val webHlsCache = ConcurrentHashMap<String, Pair<String, Long>>()
+    private val WEB_HLS_TTL_MS = TimeUnit.MINUTES.toMillis(15)
+
+    fun getCachedWebHls(url: String): String? {
+        val entry = webHlsCache[url] ?: return null
+        return if (System.currentTimeMillis() < entry.second) entry.first else null
+    }
+
+    fun invalidateWebHls(url: String) {
+        webHlsCache.remove(url)
+    }
+
+    suspend fun resolveWebPageHls(url: String, forceRefresh: Boolean = false): String? =
+        withContext(Dispatchers.IO) {
+            if (!url.contains("nowtv.com.tr/canli-yayin")) return@withContext null
+            if (!forceRefresh) {
+                getCachedWebHls(url)?.let { return@withContext it }
+            }
+            try {
+                val req = Request.Builder().url(url).build()
+                sharedClient.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) return@withContext null
+                    val html = resp.body?.string().orEmpty()
+                    val m3u8 = nowTvHlsRegex.find(html)?.value ?: return@withContext null
+                    webHlsCache[url] = m3u8 to (System.currentTimeMillis() + WEB_HLS_TTL_MS)
+                    m3u8
+                }
+            } catch (_: Throwable) {
+                null
+            }
+        }
 
     @Volatile
     private var cachedOpenTrChannels: List<Channel> = emptyList()
@@ -212,7 +245,17 @@ object StreamResolver {
                         }
                     }
                 }
-                StreamType.WEB_PAGE -> Unit
+                StreamType.WEB_PAGE -> {
+                    if (src.url.contains("nowtv.com.tr/canli-yayin") && getCachedWebHls(src.url) == null) {
+                        val req = Request.Builder().url(src.url).build()
+                        sharedClient.newCall(req).execute().use { resp ->
+                            val html = resp.body?.string().orEmpty()
+                            nowTvHlsRegex.find(html)?.value?.let { m3u8 ->
+                                webHlsCache[src.url] = m3u8 to (System.currentTimeMillis() + WEB_HLS_TTL_MS)
+                            }
+                        }
+                    }
+                }
             }
         } catch (_: Exception) {
         }

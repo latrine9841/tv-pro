@@ -1,6 +1,6 @@
 {
-  "versionCode": 46,
-  "versionName": "2.7.6",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.6/TV-PRO.apk",
-  "releaseNotes": "• NOW için çalışmayan HLS kaynağı kaldırılarak doğrudan Resmi Web TV (nowtv.com.tr/canli-yayin) birincil kaynak yapıldı\n• Resmi Web TV'de ses gelip görüntü siyah kalma sorunu (requestFullscreen / video arka planı) giderildi"
+  "versionCode": 47,
+  "versionName": "2.7.7",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.7/TV-PRO.apk",
+  "releaseNotes": "• NOW TV için nowtv.com.tr/canli-yayin üzerinden canlı nowtv-live-ad.ercdn.net .m3u8 akışını otomatik çözüp doğrudan ExoPlayer'da (WebView olmadan) oynatma eklendi"
 }
