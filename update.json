@@ -1,6 +1,6 @@
 {
-  "versionCode": 43,
-  "versionName": "2.7.3",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.3/TV-PRO.apk",
-  "releaseNotes": "• A Spor için Resmi Web TV (aspor.com.tr/video/canli-yayin) yedek kaynağı eklendi"
+  "versionCode": 44,
+  "versionName": "2.7.4",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.4/TV-PRO.apk",
+  "releaseNotes": "• Resmi Web TV (A Spor, ATV, NOW, CNN Türk) oynatıcısı evrensel tam ekran (DOM izolasyonu + requestFullscreen) ve gerçek dokunuşla otomatik başlatma ile güncellendi"
 }
