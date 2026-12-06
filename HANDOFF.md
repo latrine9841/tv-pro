@@ -1,6 +1,6 @@
-# TV PRO — Proje Devir ve Bağlam Dosyası / Project Handoff (`v2.7.0`)
+# TV PRO — Proje Devir ve Bağlam Dosyası / Project Handoff (`v2.7.1`)
 
-> **Yeni Sohbet Talimatı / New Chat Instruction:** Herhangi bir değişiklik yapmadan önce bu dosyayı oku. Aşağıdaki tüm bilgiler `v2.7.0` (`versionCode = 40`) itibarıyla doğrulanmış proje durumudur.
+> **Yeni Sohbet Talimatı / New Chat Instruction:** Herhangi bir değişiklik yapmadan önce bu dosyayı oku. Aşağıdaki tüm bilgiler `v2.7.1` (`versionCode = 41`) itibarıyla doğrulanmış proje durumudur.
 
 ---
 
@@ -28,9 +28,9 @@
 - **ADB Kuralı:** Kullanıcı açıkça istemedikçe TV cihazlarına `adb` ile bağlanma.
 
 ### 2. Mevcut Kararlı Sürüm & Geri Dönüş (Backup)
-- **Sürüm:** `2.7.0` (`versionCode = 40`), `main` dalında.
+- **Sürüm:** `2.7.1` (`versionCode = 41`), `main` dalında.
 - **Kalıcı Yedek Dalı (Rollback Branch):** `backup/v2.6.7-stable` (GitHub `origin` üzerinde `7cc7a5d` noktasında saklı).
-- **GitHub Release:** https://github.com/latrine9841/tv-pro/releases/tag/v2.7.0 (`TV-PRO.apk` ve `TV-PRO-Mobil.apk`).
+- **GitHub Release:** https://github.com/latrine9841/tv-pro/releases/tag/v2.7.1 (`TV-PRO.apk` ve `TV-PRO-Mobil.apk`).
 - **Geri Dönüş Yöntemi:** İleride yeni bir özellik sistemi bozarsa `backup/v2.6.7-stable` dalına geçip sadece `versionCode` değerini +1 artırarak derleyip OTA yayınlamak yeterlidir; böylece TV'deki hiçbir ayar/kanal silinmez.
 
 ### 3. Mimari ve Önemli Kararlar
@@ -60,7 +60,9 @@
 ### 4. Kullanıcının Android TV 10 Kutusu (`KM1`, `192.168.1.109:5555`) Notları
 *(Bu sohbette ADB ile zaten uygulandı — tekrar istenmedikçe dokunma)*:
 - Stok launcher (`com.google.android.tvlauncher`) kullanıcı 0 için devre dışı; varsayılan `HOME` = `com.tvhelper.app/.MainActivity` (yedek: `me.efesser.flauncher`).
-- MediaTek `wlan_mt76x8_sdio` Wi-Fi kopma düzeltmeleri: `wifi_country_code=TR`, `wifi_sleep_policy=2`, `stay_on_while_plugged_in=7`, `captive_portal_mode=0`, `wifi_power_save=0`, `wifi_watchdog_on=0`, `dumpsys deviceidle disable`.
+- MediaTek `wlan_mt76x8_sdio` Wi-Fi kopma düzeltmeleri: `wifi_country_code=TR`, `wifi_sleep_policy=2`, `stay_on_while_plugged_in=7`, `captive_portal_mode=0`, `wifi_power_save=0`, `wifi_watchdog_on=0`, `wifi_scan_always_enabled=0`, `ble_scan_always_enabled=0`, `wifi_wakeup_enabled=0`, `dumpsys deviceidle disable`.
+- Bluetooth (`btmtksdio` SDIO çakışması nedeniyle) kapatıldı: `svc bluetooth disable` & `bluetooth_on=0` (sonrasında 52+ dk kesintisiz Wi-Fi doğrulandı).
+- Reklamsız Private DNS (DNS-over-TLS): `private_dns_mode=hostname`, `private_dns_specifier=dns.adguard-dns.com`.
 - Performans: `force_gpu_rendering=1`, `cached_apps_freezer=enabled`, `cmd package compile -m speed -f com.tvhelper.app`, animasyon ölçekleri `0.5`.
 
 ---

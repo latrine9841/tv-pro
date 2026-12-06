@@ -38,7 +38,7 @@ object DefaultChannels {
             epgId = "ATV.tr",
             sources = listOf(
                 StreamSource("https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv.m3u8", StreamType.HLS, "Resmi HLS"),
-                StreamSource("https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_1080p.m3u8", StreamType.HLS, "1080p Yedek")
+                StreamSource("https://www.atv.com.tr/canli-yayin", StreamType.WEB_PAGE, "Resmi Web TV")
             ),
             isFavorite = true
         ),
@@ -88,8 +88,8 @@ object DefaultChannels {
             logoUrl = "$LOGO_CDN/now-tr.png",
             epgId = "NOW.tr",
             sources = listOf(
-                StreamSource("https://nowtv.daioncdn.net/nowtv/nowtv.m3u8?ce=3&app=65fa8997-2b2f-4529-85ea-84318628a608&st=SY3AP1vtKEP2WIyEGPK4Rg&e=1796499264", StreamType.HLS, "Resmi 1080p HLS"),
-                StreamSource("https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_720p.m3u8", StreamType.HLS, "720p Yedek")
+                StreamSource("https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv.m3u8", StreamType.HLS, "HLS"),
+                StreamSource("https://www.nowtv.com.tr/canli-yayin", StreamType.WEB_PAGE, "Resmi Web TV")
             )
         ),
         Channel(
@@ -192,18 +192,6 @@ object DefaultChannels {
             epgId = "360.tr",
             sources = listOf(
                 StreamSource("https://360tv-live.lg.mncdn.com/tv360_turkmedya/live.m3u8", StreamType.HLS, "Resmi HLS")
-            )
-        ),
-        Channel(
-            id = "beyaztv",
-            number = 16,
-            name = "Beyaz TV",
-            category = "Ulusal",
-            logoUrl = "$LOGO_CDN/beyaz-tv-tr.png",
-            epgId = "BeyazTV.tr",
-            sources = listOf(
-                StreamSource("https://mn-nl.mncdn.com/blutv_beyaztv2/live.m3u8", StreamType.HLS, "HLS"),
-                StreamSource("https://www.youtube.com/@beyaztv/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             )
         ),
 
@@ -383,7 +371,6 @@ object DefaultChannels {
             epgId = "TRTSpor.tr",
             sources = listOf(
                 StreamSource("https://tv-trtspor1.medya.trt.com.tr/master.m3u8", StreamType.HLS, "TRT HLS"),
-                StreamSource("https://corestream.siteyaptim.live/trt-spor/index.m3u8", StreamType.HLS, "HLS Yedek"),
                 StreamSource("https://www.youtube.com/@trtspor/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
             ),
             isFavorite = true

@@ -40,9 +40,13 @@ class ChannelRepository(private val context: Context) {
             val list = json.decodeFromString<List<Channel>>(text)
             if (list.isEmpty()) return DefaultChannels.list
 
-            // Auto-migrate broken logos AND outdated v1/v2 stream URLs to verified 1080p HLS streams
+            // Auto-migrate broken logos AND outdated v1/v2 stream URLs to verified streams
             var migrated = false
-            val updated = list.map { ch ->
+            val filteredList = list.filter { it.id != "beyaztv" }
+            if (filteredList.size != list.size) {
+                migrated = true
+            }
+            val updated = filteredList.map { ch ->
                 val fresh = DefaultChannels.byId[ch.id]
                 if (fresh != null) {
                     var nextCh = ch
@@ -63,6 +67,9 @@ class ChannelRepository(private val context: Context) {
                     val firstUrl = ch.sources.firstOrNull()?.url.orEmpty()
                     val needsStreamUpgrade =
                         (ch.id == "cnnturk" && ch.sources.none { it.type == StreamType.WEB_PAGE }) ||
+                            (ch.id == "nowtv" && (firstUrl.contains("nowtv.daioncdn.net") || ch.sources.none { it.type == StreamType.WEB_PAGE } || ch.sources.any { it.url.contains("@nowtvturkiye/live") })) ||
+                            (ch.id == "atv" && ch.sources.any { it.url.endsWith("/atv_1080p.m3u8") || it.url.contains("@atv/live") || it.url.contains("@atvturkiye/live") }) ||
+                            (ch.id == "trtspor" && ch.sources.any { it.url.contains("corestream.siteyaptim.live") }) ||
                             firstUrl.contains("youtube.com") && ch.id != "haberglobal" && ch.id != "bloomberght" && ch.id != "tv100" && ch.id != "ulketv" ||
                             firstUrl.contains("ciner-live.daioncdn.net") ||
                             firstUrl.contains("turkmedya-live.ercdn.net") ||
@@ -88,7 +95,7 @@ class ChannelRepository(private val context: Context) {
             // Add newly added channels if not present yet
             val existingIds = updated.map { it.id }.toSet()
             val newChannels = listOf(
-                "tlc", "dmax", "tv85", "tv360", "beyaztv",
+                "tlc", "dmax", "tv85", "tv360",
                 "tv24", "bloomberght", "tv100", "ulketv",
                 "cnbce", "tgrthaber", "trtmuzik", "kralpop", "powerturk"
             )
