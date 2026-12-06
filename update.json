@@ -1,6 +1,6 @@
 {
-  "versionCode": 44,
-  "versionName": "2.7.4",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.4/TV-PRO.apk",
-  "releaseNotes": "• Resmi Web TV (A Spor, ATV, NOW, CNN Türk) oynatıcısı evrensel tam ekran (DOM izolasyonu + requestFullscreen) ve gerçek dokunuşla otomatik başlatma ile güncellendi"
+  "versionCode": 45,
+  "versionName": "2.7.5",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.5/TV-PRO.apk",
+  "releaseNotes": "• A Spor Resmi Web TV sayfasındaki drawIframePlayer / Yayını başlat tetikleyicisi otomatik başlatılıp tam ekrana alınacak şekilde düzeltildi"
 }

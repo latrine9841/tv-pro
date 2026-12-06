@@ -1026,6 +1026,7 @@ private fun OfficialWebChannelPlayer(
                                   var tries = 0;
                                   var tapped = false;
                                   var requestedFs = false;
+                                  var triggeredDraw = false;
                                   window._tvproWebMon = setInterval(function(){
                                     tries++;
                                     try {
@@ -1038,7 +1039,7 @@ private fun OfficialWebChannelPlayer(
                                         if (v.muted) v.muted = false;
                                         if (v.volume < 1) v.volume = 1.0;
                                         if (v.paused) {
-                                          var playBtn = doc.querySelector('.vjs-big-play-button, .quark-play-btn, [class*="big-play"], [class*="play-btn"], [class*="playBtn"], button[aria-label*="Play"], button[aria-label*="Oynat"], .player-container');
+                                          var playBtn = doc.querySelector('.vjs-big-play-button, .quark-play-btn, [class*="big-play"], [class*="play-btn"], [class*="playBtn"], button[aria-label*="Play"], button[aria-label*="Oynat"], button[aria-label*="Yayını başlat"], .player-container');
                                           if (playBtn) playBtn.click();
                                           v.play().catch(function(){});
                                           if (!tapped && tries >= 4 && window.TvProWebBridge) {
@@ -1057,7 +1058,11 @@ private fun OfficialWebChannelPlayer(
                                           clearInterval(window._tvproWebMon);
                                         }
                                       } else {
-                                        var pc = document.querySelector('.vjs-big-play-button, .player-container, [data-video-widget], [class*="tmd-player"], [class*="videoPlayer"]');
+                                        if (!triggeredDraw && typeof window.drawIframePlayer === 'function') {
+                                          triggeredDraw = true;
+                                          try { window.drawIframePlayer(false); } catch(_) {}
+                                        }
+                                        var pc = document.querySelector('[data-player-trigger="true"], [aria-label*="Yayını başlat"], [class*="PlayButton"], .vjs-big-play-button, .player-container, [data-video-widget], [class*="tmd-player"], [class*="videoPlayer"]');
                                         if (pc) {
                                           isolateElement(pc);
                                           if (tries % 2 === 0) pc.click();
