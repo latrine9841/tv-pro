@@ -15,8 +15,8 @@ android {
         applicationId = "com.tvhelper.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = (project.findProperty("TVPRO_VERSION_CODE") as String?)?.toIntOrNull() ?: 41
-        versionName = (project.findProperty("TVPRO_VERSION_NAME") as String?) ?: "2.7.1"
+        versionCode = (project.findProperty("TVPRO_VERSION_CODE") as String?)?.toIntOrNull() ?: 42
+        versionName = (project.findProperty("TVPRO_VERSION_NAME") as String?) ?: "2.7.2"
     }
 
     flavorDimensions += "device"
