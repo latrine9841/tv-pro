@@ -60,7 +60,9 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.HlsMediaSource
+import androidx.media3.exoplayer.trackselection.AdaptiveTrackSelection
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
@@ -352,13 +354,25 @@ private fun HlsExoPlayerView(
     var hasPlayedOnce by remember(url) { mutableStateOf(false) }
     var hasAppliedEffects by remember { mutableStateOf(false) }
 
-    val trackSelector = remember(context) { DefaultTrackSelector(context) }
+    val trackSelector = remember(context) {
+        val adaptiveFactory = AdaptiveTrackSelection.Factory(
+            /* minDurationForQualityIncreaseMs = */ 2_000,
+            /* maxDurationForQualityDecreaseMs = */ 5_000,
+            /* minDurationToRetainAfterDiscardMs = */ 4_000,
+            /* bandwidthFraction = */ 0.8f
+        )
+        DefaultTrackSelector(context, adaptiveFactory)
+    }
 
     val exoPlayer = remember(context, trackSelector) {
         val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(9_000, 30_000, 550, 2_000)
+            .setBufferDurationsMs(9_000, 30_000, 350, 2_000)
             .setBackBuffer(4_000, true)
             .setPrioritizeTimeOverSizeThresholds(true)
+            .build()
+
+        val bandwidthMeter = DefaultBandwidthMeter.Builder(context)
+            .setInitialBitrateEstimate(1_200_000L)
             .build()
 
         val renderersFactory = DefaultRenderersFactory(context)
@@ -377,6 +391,7 @@ private fun HlsExoPlayerView(
 
         ExoPlayer.Builder(context, renderersFactory)
             .setTrackSelector(trackSelector)
+            .setBandwidthMeter(bandwidthMeter)
             .setLoadControl(loadControl)
             .setMediaSourceFactory(hlsMediaSourceFactory)
             .setAudioAttributes(audioAttributes, true)

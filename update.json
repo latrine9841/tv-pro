@@ -1,6 +1,6 @@
 {
-  "versionCode": 54,
-  "versionName": "2.7.14",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.14/TV-PRO.apk",
-  "releaseNotes": "• Kanal D HLS Yedek (kdlive.duhnet.tv) için gereken Referer ve Origin başlıkları eklendi"
+  "versionCode": 55,
+  "versionName": "2.7.15",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.15/TV-PRO.apk",
+  "releaseNotes": "• Kanalların daha erken başlaması için hızlı başlangıç tamponu (350 ms), 1.2 Mbps başlangıç tahminiyle 2 sn'de 1080p'ye yükselen AdaptiveTrackSelection ve .ts segment CDN soket ön-ısıtması eklendi"
 }

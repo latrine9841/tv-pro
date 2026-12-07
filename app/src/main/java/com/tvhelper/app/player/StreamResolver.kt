@@ -281,7 +281,17 @@ object StreamResolver {
                         if (subPath != null) {
                             val subUrl = if (subPath.startsWith("http")) subPath
                             else src.url.substringBeforeLast("/") + "/" + subPath.trimStart('/')
-                            sharedClient.newCall(Request.Builder().url(subUrl).head().build()).execute().close()
+                            sharedClient.newCall(Request.Builder().url(subUrl).build()).execute().use { subResp ->
+                                val subBody = subResp.body?.string().orEmpty()
+                                val segPath = subBody.lineSequence()
+                                    .map { it.trim() }
+                                    .firstOrNull { it.isNotEmpty() && !it.startsWith("#") }
+                                if (segPath != null) {
+                                    val segUrl = if (segPath.startsWith("http")) segPath
+                                    else subUrl.substringBeforeLast("/") + "/" + segPath.trimStart('/')
+                                    sharedClient.newCall(Request.Builder().url(segUrl).head().build()).execute().close()
+                                }
+                            }
                         }
                     }
                 }
