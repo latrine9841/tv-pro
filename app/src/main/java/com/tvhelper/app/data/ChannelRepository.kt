@@ -67,7 +67,7 @@ class ChannelRepository(private val context: Context) {
                     val firstUrl = ch.sources.firstOrNull()?.url.orEmpty()
                     val needsStreamUpgrade =
                         (ch.id == "cnnturk" && ch.sources.none { it.type == StreamType.WEB_PAGE }) ||
-                            (ch.id == "kanald" && ch.sources.any { it.url.contains("@kanald/live") }) ||
+                            (ch.id == "kanald" && ch.sources.any { it.url.contains("@kanald/live") || it.url.contains("kanald.com.tr/canli-yayin") }) ||
                             (ch.id == "aspor" && ch.sources.none { it.type == StreamType.WEB_PAGE }) ||
                             (ch.id == "nowtv" && (firstUrl.contains("nowtv.daioncdn.net") || firstUrl.contains("uycyyuuzyh.turknet.ercdn.net") || ch.sources.none { it.type == StreamType.WEB_PAGE } || ch.sources.any { it.url.contains("@nowtvturkiye/live") })) ||
                             (ch.id == "atv" && (firstUrl.contains("turknet.ercdn.net") || ch.sources.any { it.url.endsWith("/atv_1080p.m3u8") || it.url.contains("@atv/live") || it.url.contains("@atvturkiye/live") })) ||
