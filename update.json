@@ -1,6 +1,6 @@
 {
-  "versionCode": 48,
-  "versionName": "2.7.8",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.8/TV-PRO.apk",
-  "releaseNotes": "• ATV ve A Spor Resmi Web TV için securevideotoken API üzerinden reklamsız 1080p HLS çözme ve doğrudan ExoPlayer oynatma eklendi\n• Resmi Web TV tarayıcısına uBlock benzeri ağ/VAST reklam engelleme (boş VAST yanıtı + data-withoutads=\"True\" + anti-adblock koruması) eklendi"
+  "versionCode": 49,
+  "versionName": "2.7.9",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.9/TV-PRO.apk",
+  "releaseNotes": "• ATV ve A Spor token çözücüsünde 404 veren daioncdn yerine doğrulanmış trkvz-live.ercdn.net (atvhd / asporhd) canlı akışlarına geçildi\n• Resmi Web TV oynatıcısında video oluşmadan önceki öneri kartlarını tam ekrana kilitleyen izolasyon hatası giderildi"
 }

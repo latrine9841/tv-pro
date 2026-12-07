@@ -1161,10 +1161,9 @@ private fun OfficialWebChannelPlayer(
                                           triggeredDraw = true;
                                           try { window.drawIframePlayer(false); } catch(_) {}
                                         }
-                                        var pc = document.querySelector('[data-player-trigger="true"], [aria-label*="Yayını başlat"], [class*="PlayButton"], .vjs-big-play-button, .player-container, [data-video-widget], [class*="tmd-player"], [class*="videoPlayer"]');
-                                        if (pc) {
-                                          isolateElement(pc);
-                                          if (tries % 2 === 0) pc.click();
+                                        var pc = document.querySelector('[data-player-trigger="true"], [aria-label*="Yayını başlat"], [class*="PlayButton"], .vjs-big-play-button, .player-container, [data-video-widget]');
+                                        if (pc && tries % 2 === 0) {
+                                          pc.click();
                                         }
                                       }
                                       if (tries > 45) clearInterval(window._tvproWebMon);
