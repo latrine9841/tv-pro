@@ -1,6 +1,6 @@
 {
-  "versionCode": 52,
-  "versionName": "2.7.12",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.12/TV-PRO.apk",
-  "releaseNotes": "• Kanal D yedek kaynağı YouTube yerine Resmi Web TV (kanald.com.tr/canli-yayin) olarak güncellendi\n• Hızlı 550 ms kanal açılış tamponu korundu"
+  "versionCode": 53,
+  "versionName": "2.7.13",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.13/TV-PRO.apk",
+  "releaseNotes": "• Kanal D yedek kaynağı WebView yerine doğrudan çalışan kdlive.duhnet.tv HLS akışına geçirildi"
 }
