@@ -70,10 +70,14 @@ object StreamResolver {
                 url.contains("tv8.daioncdn.net") -> "https://www.tv8.com.tr/"
                 url.contains("nowtv.daioncdn.net") || url.contains("nowtv-live-ad.ercdn.net") -> "https://www.nowtv.com.tr/"
                 url.contains("dygedge.radyotvonline.net") -> "https://www.kralmuzik.com.tr/"
+                url.contains("duhnet.tv") -> "https://www.kanald.com.tr/"
                 else -> null
             }
             if (referer != null) {
                 builder.header("Referer", referer)
+                if (url.contains("duhnet.tv") && orig.header("Origin") == null) {
+                    builder.header("Origin", referer.trimEnd('/'))
+                }
             }
         }
         chain.proceed(builder.build())

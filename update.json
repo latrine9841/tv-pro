@@ -1,6 +1,6 @@
 {
-  "versionCode": 53,
-  "versionName": "2.7.13",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.13/TV-PRO.apk",
-  "releaseNotes": "• Kanal D yedek kaynağı WebView yerine doğrudan çalışan kdlive.duhnet.tv HLS akışına geçirildi"
+  "versionCode": 54,
+  "versionName": "2.7.14",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.14/TV-PRO.apk",
+  "releaseNotes": "• Kanal D HLS Yedek (kdlive.duhnet.tv) için gereken Referer ve Origin başlıkları eklendi"
 }
