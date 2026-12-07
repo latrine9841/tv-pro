@@ -51,7 +51,7 @@ object DefaultChannels {
             epgId = "KanalD.tr",
             sources = listOf(
                 StreamSource("https://demiroren.daioncdn.net/kanald/kanald.m3u8?app=kanald_web&ce=3", StreamType.HLS, "1080p HLS"),
-                StreamSource("https://www.youtube.com/@kanald/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
+                StreamSource("https://www.kanald.com.tr/canli-yayin", StreamType.WEB_PAGE, "Resmi Web TV")
             ),
             isFavorite = true
         ),
