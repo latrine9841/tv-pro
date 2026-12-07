@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
@@ -56,6 +57,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.Contrast
 import androidx.media3.effect.HslAdjustment
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
@@ -329,15 +331,7 @@ private fun SmartYouTubeLivePlayer(
 }
 
 private fun buildLiveMediaItem(url: String): MediaItem =
-    MediaItem.Builder()
-        .setUri(url)
-        .setLiveConfiguration(
-            MediaItem.LiveConfiguration.Builder()
-                .setMinPlaybackSpeed(0.96f)
-                .setMaxPlaybackSpeed(1.04f)
-                .build()
-        )
-        .build()
+    MediaItem.fromUri(url)
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -356,6 +350,7 @@ private fun HlsExoPlayerView(
     val context = LocalContext.current
     var isBuffering by remember(url) { mutableStateOf(true) }
     var hasPlayedOnce by remember(url) { mutableStateOf(false) }
+    var hasAppliedEffects by remember { mutableStateOf(false) }
 
     val trackSelector = remember(context) { DefaultTrackSelector(context) }
 
@@ -366,15 +361,25 @@ private fun HlsExoPlayerView(
             .setPrioritizeTimeOverSizeThresholds(true)
             .build()
 
+        val renderersFactory = DefaultRenderersFactory(context)
+            .setEnableDecoderFallback(true)
+            .setAllowedVideoJoiningTimeMs(5_000L)
+
+        val audioAttributes = AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+            .build()
+
         val liveDataSourceFactory = StreamResolver.createLiveDataSourceFactory(context)
         val hlsMediaSourceFactory = HlsMediaSource.Factory(liveDataSourceFactory)
             .setAllowChunklessPreparation(true)
             .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(4))
 
-        ExoPlayer.Builder(context)
+        ExoPlayer.Builder(context, renderersFactory)
             .setTrackSelector(trackSelector)
             .setLoadControl(loadControl)
             .setMediaSourceFactory(hlsMediaSourceFactory)
+            .setAudioAttributes(audioAttributes, true)
             .build()
             .apply {
                 playWhenReady = true
@@ -427,8 +432,10 @@ private fun HlsExoPlayerView(
         trackSelector.setParameters(params)
     }
 
-    // Apply real-time GPU picture enhancement effects (emptyList = zero-overhead native SurfaceView)
+    // Apply real-time GPU picture enhancement effects only when non-NORMAL
+    // (never initialize VideoFrameProcessor in NORMAL mode to avoid MStar/TV A/V desync)
     LaunchedEffect(exoPlayer, pictureMode) {
+        if (pictureMode == PictureMode.NORMAL && !hasAppliedEffects) return@LaunchedEffect
         val effects: List<Effect> = when (pictureMode) {
             PictureMode.NORMAL -> emptyList()
             PictureMode.SHARP_HD -> listOf(
@@ -442,6 +449,7 @@ private fun HlsExoPlayerView(
         }
         try {
             exoPlayer.setVideoEffects(effects)
+            hasAppliedEffects = pictureMode != PictureMode.NORMAL
         } catch (_: Exception) {
         }
     }

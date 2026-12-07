@@ -1,6 +1,6 @@
 {
-  "versionCode": 50,
-  "versionName": "2.7.10",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.10/TV-PRO.apk",
-  "releaseNotes": "• ATV'de doğrulanmış reklamsız Resmi Web TV (trkvz-live.ercdn.net/atvhd ExoPlayer) kaynağı ilk sıraya alındı; yavaş turknet HLS yedek yapıldı"
+  "versionCode": 51,
+  "versionName": "2.7.11",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.11/TV-PRO.apk",
+  "releaseNotes": "• TV cihazlarında (MStar VDEC vb.) ses ileriden görüntü geriden gelme (senkron kayması) sorunu giderildi: Normal modda setVideoEffects devre dışı bırakıldı, LiveConfiguration hız kaydırması kaldırıldı, DefaultRenderersFactory + AudioAttributes eklendi"
 }
