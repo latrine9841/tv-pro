@@ -56,6 +56,8 @@ object StreamResolver {
         if (orig.header("Referer") == null) {
             val referer = when {
                 url.contains("turknet.ercdn.net") && url.contains("/aspor") -> "https://www.aspor.com.tr/"
+                url.contains("trkvz.daioncdn.net") && url.contains("/aspor") -> "https://www.aspor.com.tr/"
+                url.contains("trkvz.daioncdn.net") -> "https://www.atv.com.tr/"
                 url.contains("turknet.ercdn.net") && url.contains("/ahaber") -> "https://www.ahaber.com.tr/"
                 url.contains("turknet.ercdn.net") && url.contains("/nowtv") -> "https://www.nowtv.com.tr/"
                 url.contains("turknet.ercdn.net") -> "https://www.atv.com.tr/"
@@ -141,21 +143,55 @@ object StreamResolver {
         webHlsCache.remove(url)
     }
 
+    fun canResolveWebPageHls(url: String): Boolean =
+        url.contains("nowtv.com.tr/canli-yayin") ||
+            url.contains("atv.com.tr/canli-yayin") ||
+            url.contains("aspor.com.tr/video/canli-yayin")
+
+    private fun resolveTurkuvazToken(videoUrl: String, referer: String): String? {
+        val rand = (1..999_999).random()
+        val encoded = java.net.URLEncoder.encode(videoUrl, "UTF-8")
+        val apiUrl = "https://securevideotoken.tmgrup.com.tr/webtv/secure?$rand&url=$encoded"
+        val req = Request.Builder()
+            .url(apiUrl)
+            .header("Referer", referer)
+            .header("Origin", referer.trimEnd('/'))
+            .header("X-isApp", "false")
+            .header("X-Rand", System.currentTimeMillis().toString())
+            .build()
+        return sharedClient.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) return@use null
+            val body = resp.body?.string().orEmpty()
+            val obj = org.json.JSONObject(body)
+            if (obj.optBoolean("Success")) obj.optString("Url").takeIf { it.startsWith("http") } else null
+        }
+    }
+
+    private fun fetchWebPageHlsUncached(url: String): String? = when {
+        url.contains("nowtv.com.tr/canli-yayin") -> {
+            val req = Request.Builder().url(url).build()
+            sharedClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) null
+                else nowTvHlsRegex.find(resp.body?.string().orEmpty())?.value
+            }
+        }
+        url.contains("atv.com.tr/canli-yayin") ->
+            resolveTurkuvazToken("https://trkvz.daioncdn.net/atv/atv.m3u8", "https://www.atv.com.tr/")
+        url.contains("aspor.com.tr/video/canli-yayin") ->
+            resolveTurkuvazToken("https://trkvz.daioncdn.net/aspor/aspor.m3u8", "https://www.aspor.com.tr/")
+        else -> null
+    }
+
     suspend fun resolveWebPageHls(url: String, forceRefresh: Boolean = false): String? =
         withContext(Dispatchers.IO) {
-            if (!url.contains("nowtv.com.tr/canli-yayin")) return@withContext null
+            if (!canResolveWebPageHls(url)) return@withContext null
             if (!forceRefresh) {
                 getCachedWebHls(url)?.let { return@withContext it }
             }
             try {
-                val req = Request.Builder().url(url).build()
-                sharedClient.newCall(req).execute().use { resp ->
-                    if (!resp.isSuccessful) return@withContext null
-                    val html = resp.body?.string().orEmpty()
-                    val m3u8 = nowTvHlsRegex.find(html)?.value ?: return@withContext null
-                    webHlsCache[url] = m3u8 to (System.currentTimeMillis() + WEB_HLS_TTL_MS)
-                    m3u8
-                }
+                val resolved = fetchWebPageHlsUncached(url) ?: return@withContext null
+                webHlsCache[url] = resolved to (System.currentTimeMillis() + WEB_HLS_TTL_MS)
+                resolved
             } catch (_: Throwable) {
                 null
             }
@@ -246,13 +282,9 @@ object StreamResolver {
                     }
                 }
                 StreamType.WEB_PAGE -> {
-                    if (src.url.contains("nowtv.com.tr/canli-yayin") && getCachedWebHls(src.url) == null) {
-                        val req = Request.Builder().url(src.url).build()
-                        sharedClient.newCall(req).execute().use { resp ->
-                            val html = resp.body?.string().orEmpty()
-                            nowTvHlsRegex.find(html)?.value?.let { m3u8 ->
-                                webHlsCache[src.url] = m3u8 to (System.currentTimeMillis() + WEB_HLS_TTL_MS)
-                            }
+                    if (canResolveWebPageHls(src.url) && getCachedWebHls(src.url) == null) {
+                        fetchWebPageHlsUncached(src.url)?.let { resolved ->
+                            webHlsCache[src.url] = resolved to (System.currentTimeMillis() + WEB_HLS_TTL_MS)
                         }
                     }
                 }

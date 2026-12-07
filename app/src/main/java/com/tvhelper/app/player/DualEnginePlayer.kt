@@ -199,10 +199,11 @@ private fun SmartWebPagePlayer(
 ) {
     var resolvedHls by remember(url) { mutableStateOf(StreamResolver.getCachedWebHls(url)) }
     var useWebFallback by remember(url) { mutableStateOf(false) }
-    var isResolving by remember(url) { mutableStateOf(url.contains("nowtv.com.tr/canli-yayin") && resolvedHls == null) }
+    val canResolve = remember(url) { StreamResolver.canResolveWebPageHls(url) }
+    var isResolving by remember(url) { mutableStateOf(canResolve && resolvedHls == null) }
 
     LaunchedEffect(url) {
-        if (url.contains("nowtv.com.tr/canli-yayin") && resolvedHls == null && !useWebFallback) {
+        if (canResolve && resolvedHls == null && !useWebFallback) {
             isResolving = true
             onBuffering()
             val hls = StreamResolver.resolveWebPageHls(url)
@@ -1027,18 +1028,37 @@ private fun OfficialWebChannelPlayer(
                     webViewClient = object : WebViewClient() {
                         private val blockedHosts = listOf(
                             "doubleclick.net", "googlesyndication.com", "googletagservices.com",
+                            "imasdk.googleapis.com", "adservice.google.com", "pagead2.googlesyndication.com",
+                            "ad01.tmgrup.com.tr", "adform.net", "spadsync.com", "consumor.io",
                             "medyanetads.com", "taboola.com", "qovani.com", "useinsider.com",
                             "criteo.net", "4dex.io", "netmera-web.com", "googletagmanager.com",
                             "google-analytics.com", "btloader.com", "cookielaw.org",
                             "fundingchoicesmessages.google.com", "bluekai.com", "bkrtx.com",
-                            "facebook.net", "ampproject.org", "yandex"
+                            "facebook.net", "ampproject.org", "yandex", "gemius.pl"
                         )
 
                         override fun shouldInterceptRequest(
                             view: WebView?,
                             request: WebResourceRequest?
                         ): WebResourceResponse? {
+                            val fullUrl = request?.url?.toString()?.lowercase().orEmpty()
                             val host = request?.url?.host?.lowercase().orEmpty()
+                            // Never block anti-adblock probe so player skips fallback check
+                            if (fullUrl.contains("adblockdetect")) {
+                                return super.shouldInterceptRequest(view, request)
+                            }
+                            // Return empty VAST XML for ad-tag endpoints so player starts content immediately
+                            if (fullUrl.contains("gampad/ads") ||
+                                fullUrl.contains("gampad/adx") ||
+                                fullUrl.contains("vast") ||
+                                fullUrl.contains("preroll")
+                            ) {
+                                return WebResourceResponse(
+                                    "application/xml",
+                                    "utf-8",
+                                    ByteArrayInputStream("<VAST version=\"3.0\"></VAST>".toByteArray())
+                                )
+                            }
                             if (blockedHosts.any { host.contains(it) }) {
                                 return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
                             }
@@ -1108,7 +1128,12 @@ private fun OfficialWebChannelPlayer(
                                   window._tvproWebMon = setInterval(function(){
                                     tries++;
                                     try {
+                                      document.querySelectorAll('[data-withoutads]').forEach(function(el){
+                                        el.setAttribute('data-withoutads', 'True');
+                                      });
                                       clickConsent(document);
+                                      var skipBtn = document.querySelector('.vjs-skip-button, [class*="skip-ad"], [class*="skipAd"], button[aria-label*="Atla"]');
+                                      if (skipBtn) skipBtn.click();
                                       var found = findVideoDoc();
                                       if (found) {
                                         var v = found.v;
