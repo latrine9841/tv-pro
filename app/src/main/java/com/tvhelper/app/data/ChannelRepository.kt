@@ -69,7 +69,7 @@ class ChannelRepository(private val context: Context) {
                         (ch.id == "cnnturk" && ch.sources.none { it.type == StreamType.WEB_PAGE }) ||
                             (ch.id == "aspor" && ch.sources.none { it.type == StreamType.WEB_PAGE }) ||
                             (ch.id == "nowtv" && (firstUrl.contains("nowtv.daioncdn.net") || firstUrl.contains("uycyyuuzyh.turknet.ercdn.net") || ch.sources.none { it.type == StreamType.WEB_PAGE } || ch.sources.any { it.url.contains("@nowtvturkiye/live") })) ||
-                            (ch.id == "atv" && ch.sources.any { it.url.endsWith("/atv_1080p.m3u8") || it.url.contains("@atv/live") || it.url.contains("@atvturkiye/live") }) ||
+                            (ch.id == "atv" && (firstUrl.contains("turknet.ercdn.net") || ch.sources.any { it.url.endsWith("/atv_1080p.m3u8") || it.url.contains("@atv/live") || it.url.contains("@atvturkiye/live") })) ||
                             (ch.id == "trtspor" && ch.sources.any { it.url.contains("corestream.siteyaptim.live") }) ||
                             firstUrl.contains("youtube.com") && ch.id != "haberglobal" && ch.id != "bloomberght" && ch.id != "tv100" && ch.id != "ulketv" ||
                             firstUrl.contains("ciner-live.daioncdn.net") ||
