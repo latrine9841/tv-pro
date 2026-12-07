@@ -56,8 +56,8 @@ object StreamResolver {
         if (orig.header("Referer") == null) {
             val referer = when {
                 url.contains("turknet.ercdn.net") && url.contains("/aspor") -> "https://www.aspor.com.tr/"
-                url.contains("trkvz.daioncdn.net") && url.contains("/aspor") -> "https://www.aspor.com.tr/"
-                url.contains("trkvz.daioncdn.net") -> "https://www.atv.com.tr/"
+                (url.contains("trkvz.daioncdn.net") || url.contains("trkvz-live.ercdn.net")) && url.contains("/aspor") -> "https://www.aspor.com.tr/"
+                url.contains("trkvz.daioncdn.net") || url.contains("trkvz-live.ercdn.net") -> "https://www.atv.com.tr/"
                 url.contains("turknet.ercdn.net") && url.contains("/ahaber") -> "https://www.ahaber.com.tr/"
                 url.contains("turknet.ercdn.net") && url.contains("/nowtv") -> "https://www.nowtv.com.tr/"
                 url.contains("turknet.ercdn.net") -> "https://www.atv.com.tr/"
@@ -176,9 +176,9 @@ object StreamResolver {
             }
         }
         url.contains("atv.com.tr/canli-yayin") ->
-            resolveTurkuvazToken("https://trkvz.daioncdn.net/atv/atv.m3u8", "https://www.atv.com.tr/")
+            resolveTurkuvazToken("https://trkvz-live.ercdn.net/atvhd/atvhd.m3u8", "https://www.atv.com.tr/")
         url.contains("aspor.com.tr/video/canli-yayin") ->
-            resolveTurkuvazToken("https://trkvz.daioncdn.net/aspor/aspor.m3u8", "https://www.aspor.com.tr/")
+            resolveTurkuvazToken("https://trkvz-live.ercdn.net/asporhd/asporhd.m3u8", "https://www.aspor.com.tr/")
         else -> null
     }
 
