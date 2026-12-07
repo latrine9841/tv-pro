@@ -37,8 +37,8 @@ object DefaultChannels {
             logoUrl = "$LOGO_CDN/atv-tr.png",
             epgId = "ATV.tr",
             sources = listOf(
-                StreamSource("https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv.m3u8", StreamType.HLS, "Resmi HLS"),
-                StreamSource("https://www.atv.com.tr/canli-yayin", StreamType.WEB_PAGE, "Resmi Web TV")
+                StreamSource("https://www.atv.com.tr/canli-yayin", StreamType.WEB_PAGE, "Resmi Web TV"),
+                StreamSource("https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv.m3u8", StreamType.HLS, "HLS Yedek")
             ),
             isFavorite = true
         ),
