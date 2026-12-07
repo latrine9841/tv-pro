@@ -1,6 +1,6 @@
 {
-  "versionCode": 51,
-  "versionName": "2.7.11",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.11/TV-PRO.apk",
-  "releaseNotes": "• TV cihazlarında (MStar VDEC vb.) ses ileriden görüntü geriden gelme (senkron kayması) sorunu giderildi: Normal modda setVideoEffects devre dışı bırakıldı, LiveConfiguration hız kaydırması kaldırıldı, DefaultRenderersFactory + AudioAttributes eklendi"
+  "versionCode": 52,
+  "versionName": "2.7.12",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.12/TV-PRO.apk",
+  "releaseNotes": "• Kanal D yedek kaynağı YouTube yerine Resmi Web TV (kanald.com.tr/canli-yayin) olarak güncellendi\n• Hızlı 550 ms kanal açılış tamponu korundu"
 }
