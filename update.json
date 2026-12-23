@@ -1,6 +1,6 @@
 {
-  "versionCode": 55,
-  "versionName": "2.7.15",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.15/TV-PRO.apk",
-  "releaseNotes": "• Kanalların daha erken başlaması için hızlı başlangıç tamponu (350 ms), 1.2 Mbps başlangıç tahminiyle 2 sn'de 1080p'ye yükselen AdaptiveTrackSelection ve .ts segment CDN soket ön-ısıtması eklendi"
+  "versionCode": 56,
+  "versionName": "2.7.16",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.16/TV-PRO.apk",
+  "releaseNotes": "• Canlı HLS yayınlarında BehindLiveWindowException ve yayın ortası tek seferlik hatalarda kaynak değiştirme ekranına atmak yerine otomatik seekToDefaultPosition + prepare ile yerinde kurtarma eklendi\n• Star TV için sabit sid yerine dinamik startv_web HLS ve kapalı YouTube yedeği yerine Resmi Web TV (startv.com.tr/canli-yayin) eklendi\n• OTA güncelleme kontrolüne Cache-Control: no-cache eklendi"
 }
