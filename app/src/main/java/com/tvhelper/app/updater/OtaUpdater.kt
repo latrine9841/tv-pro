@@ -39,6 +39,8 @@ class OtaUpdater(private val context: Context) {
             val req = Request.Builder()
                 .url("$updateJsonUrl$cacheBust${System.currentTimeMillis()}")
                 .header("User-Agent", "TVPRO/${BuildConfig.VERSION_NAME}")
+                .header("Cache-Control", "no-cache")
+                .header("Pragma", "no-cache")
                 .build()
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@withContext null

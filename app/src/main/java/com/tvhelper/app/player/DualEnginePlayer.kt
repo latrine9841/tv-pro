@@ -353,6 +353,7 @@ private fun HlsExoPlayerView(
     var isBuffering by remember(url) { mutableStateOf(true) }
     var hasPlayedOnce by remember(url) { mutableStateOf(false) }
     var hasAppliedEffects by remember { mutableStateOf(false) }
+    var midStreamRetries by remember(url) { mutableStateOf(0) }
 
     val trackSelector = remember(context) {
         val adaptiveFactory = AdaptiveTrackSelection.Factory(
@@ -482,6 +483,7 @@ private fun HlsExoPlayerView(
                     Player.STATE_READY -> {
                         isBuffering = false
                         hasPlayedOnce = true
+                        midStreamRetries = 0
                         onPlaying()
                     }
                     Player.STATE_ENDED -> {
@@ -520,6 +522,16 @@ private fun HlsExoPlayerView(
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                val isBehindLiveWindow = error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW
+                if ((isBehindLiveWindow || hasPlayedOnce) && midStreamRetries < 2) {
+                    midStreamRetries++
+                    isBuffering = true
+                    onBuffering()
+                    exoPlayer.seekToDefaultPosition()
+                    exoPlayer.prepare()
+                    exoPlayer.playWhenReady = true
+                    return
+                }
                 isBuffering = false
                 onError(error.message ?: "Yayın bağlantısı kurulamadı")
             }

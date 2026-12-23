@@ -76,8 +76,8 @@ object DefaultChannels {
             logoUrl = "$LOGO_CDN/star-tv-tr.png",
             epgId = "StarTV.tr",
             sources = listOf(
-                StreamSource("https://dogus.daioncdn.net/startv/startv_720p.m3u8?app=a20ac41e-bdc3-4aa1-934d-26b484480ac9&ce=3&sid=8l4w3lst4co5", StreamType.HLS, "720p HLS"),
-                StreamSource("https://www.youtube.com/@startv/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
+                StreamSource("https://dogus.daioncdn.net/startv/startv.m3u8?app=startv_web&ce=3", StreamType.HLS, "720p HLS"),
+                StreamSource("https://www.startv.com.tr/canli-yayin", StreamType.WEB_PAGE, "Resmi Web TV")
             )
         ),
         Channel(
