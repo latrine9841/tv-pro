@@ -57,6 +57,7 @@ object StreamResolver {
             val referer = when {
                 url.contains("turknet.ercdn.net") && url.contains("/aspor") -> "https://www.aspor.com.tr/"
                 (url.contains("trkvz.daioncdn.net") || url.contains("trkvz-live.ercdn.net")) && url.contains("/aspor") -> "https://www.aspor.com.tr/"
+                (url.contains("trkvz.daioncdn.net") || url.contains("trkvz-live.ercdn.net")) && url.contains("/ahaber") -> "https://www.ahaber.com.tr/"
                 url.contains("trkvz.daioncdn.net") || url.contains("trkvz-live.ercdn.net") -> "https://www.atv.com.tr/"
                 url.contains("turknet.ercdn.net") && url.contains("/ahaber") -> "https://www.ahaber.com.tr/"
                 url.contains("turknet.ercdn.net") && url.contains("/nowtv") -> "https://www.nowtv.com.tr/"
@@ -150,7 +151,9 @@ object StreamResolver {
     fun canResolveWebPageHls(url: String): Boolean =
         url.contains("nowtv.com.tr/canli-yayin") ||
             url.contains("atv.com.tr/canli-yayin") ||
-            url.contains("aspor.com.tr/video/canli-yayin")
+            url.contains("aspor.com.tr/video/canli-yayin") ||
+            url.contains("ahaber.com.tr/video/canli-yayin") ||
+            url.contains("ahaber.com.tr/canli-yayin")
 
     private fun resolveTurkuvazToken(videoUrl: String, referer: String): String? {
         val rand = (1..999_999).random()
@@ -183,6 +186,8 @@ object StreamResolver {
             resolveTurkuvazToken("https://trkvz-live.ercdn.net/atvhd/atvhd.m3u8", "https://www.atv.com.tr/")
         url.contains("aspor.com.tr/video/canli-yayin") ->
             resolveTurkuvazToken("https://trkvz-live.ercdn.net/asporhd/asporhd.m3u8", "https://www.aspor.com.tr/")
+        url.contains("ahaber.com.tr/") ->
+            resolveTurkuvazToken("https://trkvz-live.ercdn.net/ahaberhd/ahaberhd.m3u8", "https://www.ahaber.com.tr/")
         else -> null
     }
 

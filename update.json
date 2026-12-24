@@ -1,6 +1,6 @@
 {
-  "versionCode": 56,
-  "versionName": "2.7.16",
-  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.16/TV-PRO.apk",
-  "releaseNotes": "• Canlı HLS yayınlarında BehindLiveWindowException ve yayın ortası tek seferlik hatalarda kaynak değiştirme ekranına atmak yerine otomatik seekToDefaultPosition + prepare ile yerinde kurtarma eklendi\n• Star TV için sabit sid yerine dinamik startv_web HLS ve kapalı YouTube yedeği yerine Resmi Web TV (startv.com.tr/canli-yayin) eklendi\n• OTA güncelleme kontrolüne Cache-Control: no-cache eklendi"
+  "versionCode": 57,
+  "versionName": "2.7.17",
+  "apkUrl": "https://github.com/latrine9841/tv-pro/releases/download/v2.7.17/TV-PRO.apk",
+  "releaseNotes": "• A Haber için YouTube yedeği kaldırılarak doğrudan çalışan Resmi Web TV (trkvz-live.ercdn.net/ahaberhd ExoPlayer) ve HLS Yedek eklendi"
 }

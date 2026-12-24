@@ -253,8 +253,8 @@ object DefaultChannels {
             logoUrl = "$LOGO_CDN/a-haber-tr.png",
             epgId = "AHaber.tr",
             sources = listOf(
-                StreamSource("https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/ahaber/ahaber.m3u8", StreamType.HLS, "1080p HLS"),
-                StreamSource("https://www.youtube.com/@ahaber/live", StreamType.YOUTUBE_LIVE, "YouTube Yedek")
+                StreamSource("https://www.ahaber.com.tr/video/canli-yayin", StreamType.WEB_PAGE, "Resmi Web TV"),
+                StreamSource("https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/ahaber/ahaber.m3u8", StreamType.HLS, "HLS Yedek")
             )
         ),
         Channel(
